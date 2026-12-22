@@ -13,7 +13,7 @@ export function useChallenges() {
   const toast = useToast();
   const { data, loading, reload, setData } = useAsync<ChallengeView[]>(getChallenges, [], []);
   const [joiningId, setJoiningId] = useState("");
-  const challenges = data ?? [];
+  const challenges = useMemo(() => data ?? [], [data]);
 
   const groups = useMemo(() => {
     const completed = challenges.filter((c) => c.joined && c.status === "COMPLETED");

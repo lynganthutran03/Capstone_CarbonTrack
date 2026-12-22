@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import com.carbontrack.dto.AuthDtos;
 import com.carbontrack.dto.AuthDtos.AuthResponse;
 import com.carbontrack.dto.AuthDtos.LoginRequest;
 import com.carbontrack.dto.AuthDtos.RegisterRequest;
@@ -40,7 +41,7 @@ public class AuthService {
         }
 
         User user = new User();
-        user.setName(req.name());
+        user.setName(req.name().trim());
         user.setEmail(email);
         user.setPassword(passwordEncoder.encode(req.password()));
         user.setRole("USER");
@@ -67,7 +68,8 @@ public class AuthService {
 
         User user = findByEmail(g.email()).orElseGet(() -> {
             User u = new User();
-            u.setName(g.name() != null ? g.name() : g.email());
+            String name = g.name() != null && !g.name().isBlank() ? g.name().trim() : g.email();
+            u.setName(name.length() > AuthDtos.MAX_NAME ? name.substring(0, AuthDtos.MAX_NAME) : name);
             u.setEmail(g.email());
             u.setRole("USER");
             u.setAvatarUrl(g.picture());

@@ -23,7 +23,10 @@ export function usePostComposer(onPosted: (p: Post) => void) {
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState("");
   const filesRef = useRef(files);
-  filesRef.current = files;
+
+  useEffect(() => {
+    filesRef.current = files;
+  }, [files]);
 
   useEffect(() => () => filesRef.current.forEach((f) => URL.revokeObjectURL(f.preview)), []);
 

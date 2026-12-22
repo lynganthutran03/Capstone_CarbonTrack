@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 3;
@@ -8,7 +8,7 @@ export const MAX_ZOOM = 3;
 export function useImageCrop(view: number, output: number) {
   const [natural, setNatural] = useState({ w: 0, h: 0 });
   const [zoom, setZoomState] = useState(MIN_ZOOM);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [rawOffset, setOffset] = useState({ x: 0, y: 0 });
   const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
 
@@ -23,10 +23,7 @@ export function useImageCrop(view: number, output: number) {
     return { x: Math.min(maxX, Math.max(-maxX, x)), y: Math.min(maxY, Math.max(-maxY, y)) };
   };
 
-  useEffect(() => {
-    setOffset((o) => clamp(o.x, o.y));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zoom, natural.w, natural.h]);
+  const offset = clamp(rawOffset.x, rawOffset.y);
 
   const setZoom = (z: number) => setZoomState(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z)));
 

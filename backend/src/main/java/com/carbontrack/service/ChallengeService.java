@@ -13,6 +13,11 @@ import com.carbontrack.repository.ActivityRepository;
 import com.carbontrack.repository.ChallengeRepository;
 import com.carbontrack.repository.UserChallengeRepository;
 import com.carbontrack.repository.UserRepository;
+import com.mongodb.client.result.UpdateResult;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -37,15 +42,18 @@ public class ChallengeService {
     private final UserChallengeRepository userChallengeRepo;
     private final ActivityRepository activityRepo;
     private final UserRepository userRepo;
+    private final MongoTemplate mongo;
 
     public ChallengeService(ChallengeRepository challengeRepo,
                             UserChallengeRepository userChallengeRepo,
                             ActivityRepository activityRepo,
-                            UserRepository userRepo) {
+                            UserRepository userRepo,
+                            MongoTemplate mongo) {
         this.challengeRepo = challengeRepo;
         this.userChallengeRepo = userChallengeRepo;
         this.activityRepo = activityRepo;
         this.userRepo = userRepo;
+        this.mongo = mongo;
     }
 
     public List<ChallengeView> listForUser(String userId) {
@@ -54,9 +62,7 @@ public class ChallengeService {
         return challengeRepo.findByActiveTrue().stream().map(ch -> {
             var ucOpt = userChallengeRepo.findByUserIdAndChallengeId(userId, ch.getId());
             if (ucOpt.isEmpty()) {
-                return new ChallengeView(ch.getId(), ch.getTitle(), ch.getDescription(),
-                        ch.getPoints(), ch.getTarget(), false, 0, null,
-                        ch.getMatchType(), ch.getMatchValue());
+                return toView(ch, false, 0, null);
             }
 
             UserChallenge uc = ucOpt.get();
@@ -64,20 +70,32 @@ public class ChallengeService {
             String status = uc.getStatus();
 
             if (progress >= ch.getTarget() && !"COMPLETED".equals(status)) {
-                uc.setStatus("COMPLETED");
-                userChallengeRepo.save(uc);
-                userRepo.findById(userId).ifPresent(u -> {
-                    u.setPoints(u.getPoints() + ch.getPoints());
-                    userRepo.save(u);
-                });
+                completeAndAward(uc, userId, ch.getPoints());
                 status = "COMPLETED";
             }
 
-            return new ChallengeView(ch.getId(), ch.getTitle(), ch.getDescription(),
-                    ch.getPoints(), ch.getTarget(), true,
-                    Math.min(progress, ch.getTarget()), status,
-                    ch.getMatchType(), ch.getMatchValue());
+            return toView(ch, true, Math.min(progress, ch.getTarget()), status);
         }).toList();
+    }
+
+    private void completeAndAward(UserChallenge uc, String userId, int points) {
+        Query notYetCompleted = new Query(Criteria.where("_id").is(uc.getId())
+                .and("status").ne("COMPLETED"));
+        UpdateResult result = mongo.updateFirst(notYetCompleted,
+                new Update().set("status", "COMPLETED"), UserChallenge.class);
+        if (result.getModifiedCount() == 1) {
+            mongo.updateFirst(new Query(Criteria.where("_id").is(userId)),
+                    new Update().inc("points", points), User.class);
+        }
+    }
+
+    private static ChallengeView toView(Challenge ch, boolean joined, int progress, String status) {
+        boolean bySub = "SUBCATEGORY".equals(ch.getMatchType());
+        return new ChallengeView(ch.getId(), ch.getTitle(), ch.getDescription(),
+                ch.getPoints(), ch.getTarget(), joined, progress, status,
+                ch.getMatchType(), ch.getMatchValue(),
+                bySub ? EmissionService.challengeMin(ch.getMatchValue()) : null,
+                bySub ? EmissionService.unitOf(ch.getMatchValue()) : null);
     }
 
     private int computeProgress(List<Activity> acts, Challenge ch, String joinedDateIso) {
@@ -88,7 +106,7 @@ public class ChallengeService {
             boolean afterJoin = a.getCreatedAt() != null
                     ? !a.getCreatedAt().isBefore(joinedAt)
                     : !LocalDate.parse(a.getDate(), ACT_FMT).isBefore(joined);
-            if (!afterJoin) return false;
+            if (!afterJoin || !EmissionService.countsForChallenge(a)) return false;
             return byCategory
                     ? ch.getMatchValue().equals(a.getCategory())
                     : ch.getMatchValue().equals(a.getActivity());
@@ -166,6 +184,13 @@ public class ChallengeService {
         if (!VALID_MATCH.contains(r.matchType())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "matchType phải là SUBCATEGORY hoặc CATEGORY");
+        }
+        boolean validValue = "CATEGORY".equals(r.matchType())
+                ? EmissionService.isCategory(r.matchValue())
+                : EmissionService.isSubCategory(r.matchValue());
+        if (!validValue) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Unknown " + r.matchType().toLowerCase() + ": " + r.matchValue());
         }
         Challenge ch = new Challenge(null, r.title(), r.description(),
                 r.points(), r.matchType(), r.matchValue(), r.target(), true);

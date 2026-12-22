@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useToast } from "@/components/ui/Toast";
 import { MAX_YEARLY_GOAL_KG, MIN_YEARLY_GOAL_KG } from "@/constants/app";
 import { errorMessage } from "@/utils/error";
@@ -16,9 +16,12 @@ export function useTrackingSettings(profile: UserProfile | undefined, onUpdated:
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (profile) setYearly(String(profile.yearlyGoalKg));
-  }, [profile?.yearlyGoalKg]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [syncedGoal, setSyncedGoal] = useState<number | undefined>();
+
+  if (profile && profile.yearlyGoalKg !== syncedGoal) {
+    setSyncedGoal(profile.yearlyGoalKg);
+    setYearly(String(profile.yearlyGoalKg));
+  }
 
   const value = Number(yearly);
   const valid = yearly.trim() !== "" && Number.isFinite(value);

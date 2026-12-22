@@ -1,27 +1,42 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import type { Role } from "@/types";
-import { getStoredUser, isLoggedIn } from "@/services/session";
+import { USER_UPDATED_EVENT, getStoredUser, isLoggedIn } from "@/services/session";
 import { getProfile } from "@/services/user.service";
+
+type AuthState = "anonymous" | "forbidden" | "allowed";
+
+function subscribeSession(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(USER_UPDATED_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(USER_UPDATED_EVENT, onChange);
+  };
+}
 
 export function useRequireAuth(role?: Role): boolean {
   const router = useRouter();
-  const [allowed, setAllowed] = useState(false);
+  const state = useSyncExternalStore<AuthState | null>(
+    subscribeSession,
+    () => {
+      if (!isLoggedIn()) return "anonymous";
+      if (role && getStoredUser()?.role !== role) return "forbidden";
+      return "allowed";
+    },
+    () => null
+  );
 
   useEffect(() => {
-    if (!isLoggedIn()) {
-      router.replace("/login");
-      return;
-    }
-    if (role && getStoredUser()?.role !== role) {
-      router.replace("/home");
-      return;
-    }
-    setAllowed(true);
-    if (!role) getProfile().catch(() => {});
-  }, [router, role]);
+    if (state === "anonymous") router.replace("/login");
+    else if (state === "forbidden") router.replace("/home");
+  }, [state, router]);
 
-  return allowed;
+  useEffect(() => {
+    if (state === "allowed" && !role) getProfile().catch(() => {});
+  }, [state, role]);
+
+  return state === "allowed";
 }

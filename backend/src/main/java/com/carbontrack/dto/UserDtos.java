@@ -27,7 +27,7 @@ public class UserDtos {
     public record UpdateAvatarRequest(String avatarUrl) {}
 
     public record UpdateProfileRequest(
-            @NotBlank String name
+            @NotBlank @Size(max = AuthDtos.MAX_NAME, message = "Tên tối đa 50 ký tự") String name
     ) {}
 
     public record ChangePasswordRequest(

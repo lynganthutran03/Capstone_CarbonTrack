@@ -66,6 +66,7 @@ public class CommunityService {
     public PostView getPost(String viewerId, String postId) {
         User viewer = loadUser(viewerId);
         Post p = loadPost(postId);
+        if (mutedOf(viewer).contains(p.getUserId())) throw notFound("Post not found");
         List<Comment> preview = previewOf(p.getId(), new HashSet<>(mutedOf(viewer)));
         List<String> ids = new ArrayList<>(recentLikerIds(p));
         ids.add(p.getUserId());

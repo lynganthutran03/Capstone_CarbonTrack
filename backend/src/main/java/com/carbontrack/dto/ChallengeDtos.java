@@ -15,7 +15,9 @@ public class ChallengeDtos {
             int progress,
             String status,
             String matchType,
-            String matchValue
+            String matchValue,
+            Double minAmount,
+            String minUnit
     ) {}
 
     public record AdminChallengeView(

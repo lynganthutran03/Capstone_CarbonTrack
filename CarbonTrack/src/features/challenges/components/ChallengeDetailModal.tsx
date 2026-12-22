@@ -67,7 +67,9 @@ export default function ChallengeDetailModal({
           </div>
           <ProgressBar value={c.progress} max={c.target} done={done} />
           {!done && (
-            <p className="text-muted text-xs mt-3 mb-0">{t("challenges.progressHint")}</p>
+            <p className="text-muted text-xs mt-3 mb-0">
+              {t("challenges.progressHint")} {t("challenges.minAmountHint")}
+            </p>
           )}
         </>
       ) : (

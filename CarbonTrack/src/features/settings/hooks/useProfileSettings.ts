@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAsync } from "@/hooks/useAsync";
 import { useToast } from "@/components/ui/Toast";
 import { errorMessage } from "@/utils/error";
@@ -16,9 +16,12 @@ export function useProfileSettings() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (profile) setName(profile.name);
-  }, [profile?.name]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [syncedName, setSyncedName] = useState<string | undefined>();
+
+  if (profile && profile.name !== syncedName) {
+    setSyncedName(profile.name);
+    setName(profile.name);
+  }
 
   const saveName = async () => {
     if (!name.trim()) {

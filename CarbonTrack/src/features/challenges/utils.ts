@@ -12,5 +12,12 @@ export const progressPercent = (c: ChallengeView) =>
 export const matchLabel = (c: { matchType: MatchType; matchValue: string }, tDyn: TDyn) =>
   tDyn(`${c.matchType === "CATEGORY" ? "category" : "sub"}.${c.matchValue}`, c.matchValue);
 
-export const whatCounts = (c: ChallengeView, t: TFunc, tDyn: TDyn) =>
-  t(c.matchType === "CATEGORY" ? "challenges.countsCategory" : "challenges.countsSub", { value: matchLabel(c, tDyn) });
+const UNIT_LABELS: Record<string, string> = { m3: "m³" };
+
+export const whatCounts = (c: ChallengeView, t: TFunc, tDyn: TDyn) => {
+  const value = matchLabel(c, tDyn);
+  if (c.matchType === "CATEGORY") return t("challenges.countsCategory", { value });
+  if (c.minAmount == null || !c.minUnit) return t("challenges.countsSub", { value });
+  const unit = c.minUnit === "item" ? t("challenges.unitItem") : UNIT_LABELS[c.minUnit] ?? c.minUnit;
+  return t("challenges.countsSubMin", { value, min: c.minAmount, unit });
+};

@@ -34,7 +34,7 @@ public class UserService {
 
     public UserProfile updateName(String userId, String name) {
         User user = findOrThrow(userId);
-        user.setName(name);
+        user.setName(name.trim());
         return toProfile(userRepository.save(user));
     }
 

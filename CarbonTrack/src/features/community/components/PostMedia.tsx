@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable @next/next/no-img-element */
 
 import { useState } from "react";
 import { FaHeart, FaChevronLeft, FaChevronRight } from "react-icons/fa6";

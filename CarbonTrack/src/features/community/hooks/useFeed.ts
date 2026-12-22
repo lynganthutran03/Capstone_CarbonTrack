@@ -10,6 +10,24 @@ import type { Post } from "../types";
 import { deletePost, getFeed, getPost, sharePost, togglePostLike } from "../services/community.service";
 import { tStatic, useT } from "@/i18n/I18nProvider";
 
+interface FirstPage {
+  posts: Post[];
+  hasMore: boolean;
+  highlightId: string | null;
+}
+
+async function fetchFirstPage(): Promise<FirstPage> {
+  const feed = await getFeed(0);
+  const sharedId = new URLSearchParams(window.location.search).get("post");
+  if (!sharedId) return { posts: feed.posts, hasMore: feed.hasMore, highlightId: null };
+  try {
+    const shared = await getPost(sharedId);
+    return { posts: [shared, ...feed.posts.filter((p) => p.id !== sharedId)], hasMore: feed.hasMore, highlightId: sharedId };
+  } catch {
+    return { posts: feed.posts, hasMore: feed.hasMore, highlightId: null };
+  }
+}
+
 export const postShareUrl = (id: string) => `${window.location.origin}/community?post=${id}`;
 
 export function useFeed() {
@@ -25,35 +43,28 @@ export function useFeed() {
   const [error, setError] = useState("");
   const [highlightId, setHighlightId] = useState<string | null>(null);
 
+  const applyFirstPage = useCallback((r: FirstPage) => {
+    setPosts(r.posts);
+    setPage(0);
+    setHasMore(r.hasMore);
+    if (r.highlightId) setHighlightId(r.highlightId);
+    setLoading(false);
+  }, []);
+
+  const failFirstPage = useCallback((e: unknown) => {
+    setError(errorMessage(e, tStatic("community.loadFeedFailed")));
+    setLoading(false);
+  }, []);
+
   const reload = useCallback(async () => {
     setLoading(true);
     setError("");
-    try {
-      const feed = await getFeed(0);
-      let list = feed.posts;
-      const sharedId = new URLSearchParams(window.location.search).get("post");
-      if (sharedId) {
-        try {
-          const shared = await getPost(sharedId);
-          list = [shared, ...list.filter((p) => p.id !== sharedId)];
-          setHighlightId(sharedId);
-        } catch {
-          /* bài đã bị xóa */
-        }
-      }
-      setPosts(list);
-      setPage(0);
-      setHasMore(feed.hasMore);
-    } catch (e) {
-      setError(errorMessage(e, tStatic("community.loadFeedFailed")));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    await fetchFirstPage().then(applyFirstPage, failFirstPage);
+  }, [applyFirstPage, failFirstPage]);
 
   useEffect(() => {
-    reload();
-  }, [reload]);
+    fetchFirstPage().then(applyFirstPage, failFirstPage);
+  }, [applyFirstPage, failFirstPage]);
 
   const loadMore = async () => {
     setLoadingMore(true);

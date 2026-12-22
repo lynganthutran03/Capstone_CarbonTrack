@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable @next/next/no-img-element */
 
 import { useRef, useState } from "react";
 import { FaArrowLeft, FaRegImages, FaXmark, FaPlus } from "react-icons/fa6";

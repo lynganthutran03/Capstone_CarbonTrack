@@ -6,8 +6,10 @@ import jakarta.validation.constraints.Size;
 
 public class AuthDtos {
 
+    public static final int MAX_NAME = 50;
+
     public record RegisterRequest(
-            @NotBlank String name,
+            @NotBlank @Size(max = MAX_NAME, message = "Tên tối đa 50 ký tự") String name,
             @Email @NotBlank String email,
             @NotBlank @Size(min = 6, message = "Mật khẩu tối thiểu 6 ký tự") String password
     ) {}

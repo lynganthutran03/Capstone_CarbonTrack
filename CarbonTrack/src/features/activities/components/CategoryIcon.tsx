@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { iconFor } from "@/constants/categoryIcons";
 
 export default function CategoryIcon({
@@ -11,6 +12,5 @@ export default function CategoryIcon({
   className?: string;
   color?: string;
 }) {
-  const Icon = iconFor(value);
-  return <Icon size={size} className={className} color={color} aria-hidden />;
+  return createElement(iconFor(value), { size, className, color, "aria-hidden": true });
 }

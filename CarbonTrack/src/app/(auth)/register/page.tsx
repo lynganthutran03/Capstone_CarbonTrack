@@ -24,7 +24,7 @@ export default function RegisterPage() {
       <form className="flex flex-col" onSubmit={f.submit}>
         <label className="text-sm font-medium text-ink mb-1">{t("register.name")}</label>
         <div className="mb-4">
-          <Input type="text" placeholder={t("register.namePlaceholder")} value={f.name} onChange={(e) => f.setName(e.target.value)} required />
+          <Input type="text" placeholder={t("register.namePlaceholder")} value={f.name} onChange={(e) => f.setName(e.target.value)} maxLength={50} required />
         </div>
 
         <label className="text-sm font-medium text-ink mb-1">{t("common.email")}</label>

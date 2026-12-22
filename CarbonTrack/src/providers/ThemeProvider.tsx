@@ -1,6 +1,7 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
+import { readStorage, subscribeStorage, writeStorage } from "@/utils/storage";
 
 export type ThemePref = "light" | "dark" | "system";
 export const THEME_STORAGE_KEY = "ct_theme";
@@ -13,66 +14,34 @@ interface ThemeApi {
 
 const ThemeContext = createContext<ThemeApi | null>(null);
 
-const systemDark = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
+const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 function readPref(): ThemePref {
-  try {
-    const v = localStorage.getItem(THEME_STORAGE_KEY);
-    if (v === "light" || v === "dark" || v === "system") return v;
-  } catch {
-    /* localStorage bị chặn */
-  }
-  return "system";
+  const v = readStorage(THEME_STORAGE_KEY);
+  return v === "light" || v === "dark" || v === "system" ? v : "system";
 }
 
-function apply(resolved: "light" | "dark") {
-  document.documentElement.classList.toggle("dark", resolved === "dark");
+function subscribeSystem(onChange: () => void) {
+  const mq = window.matchMedia(DARK_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
 }
+
+const systemDark = () => window.matchMedia(DARK_QUERY).matches;
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<ThemePref>("system");
-  const [resolved, setResolved] = useState<"light" | "dark">("light");
+  const theme = useSyncExternalStore(subscribeStorage, readPref, () => "system" as ThemePref);
+  const prefersDark = useSyncExternalStore(subscribeSystem, systemDark, () => false);
+  const resolved: "light" | "dark" = theme === "system" ? (prefersDark ? "dark" : "light") : theme;
 
   useEffect(() => {
-    setThemeState(readPref());
-  }, []);
+    document.documentElement.classList.toggle("dark", resolved === "dark");
+  }, [resolved]);
 
-  useEffect(() => {
-    const update = () => {
-      const r = theme === "system" ? (systemDark() ? "dark" : "light") : theme;
-      setResolved(r);
-      apply(r);
-    };
+  const setTheme = useCallback((t: ThemePref) => writeStorage(THEME_STORAGE_KEY, t), []);
 
-    update();
-
-    if (theme !== "system") return;
-
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const handler = () => update();
-
-    if (mq.addEventListener) {
-      mq.addEventListener("change", handler);
-      return () => mq.removeEventListener("change", handler);
-    } else if ("addListener" in mq) {
-      (mq as any).addListener(handler);
-      return () => (mq as any).removeListener(handler);
-    }
-  }, [theme]);
-
-  const setTheme = useCallback((t: ThemePref) => {
-    setThemeState(t);
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, t);
-    } catch {
-      /* bỏ qua */
-    }
-    const r = t === "system" ? (systemDark() ? "dark" : "light") : t;
-    setResolved(r);
-    apply(r);
-  }, []);
-
-  return <ThemeContext.Provider value={{ theme, resolved, setTheme }}>{children}</ThemeContext.Provider>;
+  const value = useMemo(() => ({ theme, resolved, setTheme }), [theme, resolved, setTheme]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme(): ThemeApi {

@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable @next/next/no-img-element */
 
 import { FaArrowRight, FaLightbulb } from "react-icons/fa6";
 import Badge from "@/components/ui/Badge";

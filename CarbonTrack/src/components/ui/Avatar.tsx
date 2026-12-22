@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable @next/next/no-img-element */
 import React, { useState } from "react";
 
 const GRADIENTS = ["bg-gradient-brand", "bg-gradient-ocean", "bg-gradient-sunrise", "bg-gradient-berry", "bg-gradient-leaf"];

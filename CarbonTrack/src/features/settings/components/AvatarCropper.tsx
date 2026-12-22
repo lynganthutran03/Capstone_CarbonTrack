@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable @next/next/no-img-element */
 
 import { FaMagnifyingGlassMinus, FaMagnifyingGlassPlus } from "react-icons/fa6";
 import Modal from "@/components/ui/Modal";
@@ -24,10 +23,10 @@ export default function AvatarCropper({
 }) {
   const t = useT();
   const src = useObjectUrl(file);
-  const crop = useImageCrop(VIEW, OUTPUT);
+  const { imgRef, zoom, setZoom, handlers, onImageLoad, imageStyle, ready, exportFile } = useImageCrop(VIEW, OUTPUT);
 
   const save = async () => {
-    const out = await crop.exportFile();
+    const out = await exportFile();
     if (out) onDone(out);
   };
 
@@ -36,17 +35,17 @@ export default function AvatarCropper({
       <div
         className="relative mx-auto overflow-hidden rounded-2xl bg-gray-900 touch-none select-none cursor-grab active:cursor-grabbing"
         style={{ width: VIEW, height: VIEW }}
-        {...crop.handlers}
+        {...handlers}
       >
         {src && (
           <img
-            ref={crop.imgRef}
+            ref={imgRef}
             src={src}
             alt=""
             draggable={false}
-            onLoad={crop.onImageLoad}
+            onLoad={onImageLoad}
             className="absolute max-w-none pointer-events-none"
-            style={crop.imageStyle}
+            style={imageStyle}
           />
         )}
         <div
@@ -62,8 +61,8 @@ export default function AvatarCropper({
           min={MIN_ZOOM}
           max={MAX_ZOOM}
           step={0.01}
-          value={crop.zoom}
-          onChange={(e) => crop.setZoom(Number(e.target.value))}
+          value={zoom}
+          onChange={(e) => setZoom(Number(e.target.value))}
           className="flex-1 accent-brand-500"
           aria-label={t("settings.zoom")}
         />
@@ -75,7 +74,7 @@ export default function AvatarCropper({
         <Button variant="outline" size="full" onClick={onCancel} disabled={busy}>
           {t("common.cancel")}
         </Button>
-        <Button variant="gradient" size="full" onClick={save} disabled={busy || !crop.ready}>
+        <Button variant="gradient" size="full" onClick={save} disabled={busy || !ready}>
           {busy ? t("common.saving") : t("common.save")}
         </Button>
       </div>

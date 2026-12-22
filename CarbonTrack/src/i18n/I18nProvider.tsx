@@ -1,6 +1,7 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
+import { readStorage, subscribeStorage, writeStorage } from "@/utils/storage";
 import en from "./messages/en";
 import vi from "./messages/vi";
 import { LOCALES, type Lang, type Messages, type TFunc, type TVars } from "./types";
@@ -34,33 +35,22 @@ function format(s: string, vars?: TVars) {
   return s.replace(/\{(\w+)\}/g, (m, name) => (name in vars ? String(vars[name]) : m));
 }
 
+function readLang(): Lang {
+  const v = readStorage(LANG_STORAGE_KEY);
+  return v === "vi" ? "vi" : "en";
+}
+
 export const tStatic: TFunc = (key, vars) => format(lookup(DICTS[currentLang], key) ?? lookup(en, key) ?? key, vars);
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("en");
-
-  useEffect(() => {
-    try {
-      const v = localStorage.getItem(LANG_STORAGE_KEY);
-      if (v === "en" || v === "vi") setLangState(v);
-    } catch {
-      /* localStorage bị chặn */
-    }
-  }, []);
+  const lang = useSyncExternalStore(subscribeStorage, readLang, () => "en" as Lang);
 
   useEffect(() => {
     document.documentElement.lang = lang;
     currentLang = lang;
   }, [lang]);
 
-  const setLang = useCallback((l: Lang) => {
-    setLangState(l);
-    try {
-      localStorage.setItem(LANG_STORAGE_KEY, l);
-    } catch {
-      /* bỏ qua */
-    }
-  }, []);
+  const setLang = useCallback((l: Lang) => writeStorage(LANG_STORAGE_KEY, l), []);
 
   const t = useCallback<TFunc>(
     (key, vars) => format(lookup(DICTS[lang], key) ?? lookup(en, key) ?? key, vars),

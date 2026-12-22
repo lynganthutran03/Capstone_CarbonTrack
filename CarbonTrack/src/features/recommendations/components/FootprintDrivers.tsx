@@ -22,12 +22,8 @@ export default function FootprintDrivers({
 }) {
   const { t, tDyn } = useI18n();
   const donut = useMemo(() => {
-    let acc = 0;
-    const stops = breakdown.map((b) => {
-      const start = acc;
-      acc += b.percent * 3.6;
-      return `${categoryColor(b.category)} ${start}deg ${acc}deg`;
-    });
+    const ends = breakdown.reduce<number[]>((list, b) => [...list, (list.at(-1) ?? 0) + b.percent * 3.6], []);
+    const stops = breakdown.map((b, i) => `${categoryColor(b.category)} ${i ? ends[i - 1] : 0}deg ${ends[i]}deg`);
     return stops.length ? `conic-gradient(${stops.join(", ")})` : "rgb(var(--ct-soft))";
   }, [breakdown]);
 

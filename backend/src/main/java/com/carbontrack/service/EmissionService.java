@@ -16,23 +16,57 @@ import java.util.Map;
 @Service
 public class EmissionService {
 
-    private record Factor(String category, double co2PerUnit, String unit) {}
+    private record Factor(String category, double co2PerUnit, String unit, double challengeMin) {}
 
     private static final Map<String, Factor> FACTORS = Map.ofEntries(
-            Map.entry("Motorbike",   new Factor("Transport", 0.10, "km")),
-            Map.entry("Car",         new Factor("Transport", 0.20, "km")),
-            Map.entry("Bus",         new Factor("Transport", 0.08, "km")),
-            Map.entry("Plane",       new Factor("Transport", 0.25, "km")),
-            Map.entry("Red Meat",    new Factor("Food", 27.0, "kg")),
-            Map.entry("White Meat",  new Factor("Food", 6.0, "kg")),
-            Map.entry("Vegetarian",  new Factor("Food", 2.0, "kg")),
-            Map.entry("Electricity", new Factor("Energy", 0.5, "kWh")),
-            Map.entry("Gas",         new Factor("Energy", 2.0, "m3")),
-            Map.entry("Water",       new Factor("Energy", 0.3, "m3")),
-            Map.entry("Clothing",    new Factor("Shopping", 10.0, "item")),
-            Map.entry("Electronics", new Factor("Shopping", 60.0, "item")),
-            Map.entry("Furniture",   new Factor("Shopping", 40.0, "item"))
+            Map.entry("Motorbike",   new Factor("Transport", 0.10, "km", 2)),
+            Map.entry("Car",         new Factor("Transport", 0.20, "km", 2)),
+            Map.entry("Bus",         new Factor("Transport", 0.08, "km", 2)),
+            Map.entry("Plane",       new Factor("Transport", 0.25, "km", 100)),
+            Map.entry("Red Meat",    new Factor("Food", 27.0, "kg", 0.1)),
+            Map.entry("White Meat",  new Factor("Food", 6.0, "kg", 0.1)),
+            Map.entry("Vegetarian",  new Factor("Food", 2.0, "kg", 0.1)),
+            Map.entry("Electricity", new Factor("Energy", 0.5, "kWh", 1)),
+            Map.entry("Gas",         new Factor("Energy", 2.0, "m3", 0.5)),
+            Map.entry("Water",       new Factor("Energy", 0.3, "m3", 0.1)),
+            Map.entry("Clothing",    new Factor("Shopping", 10.0, "item", 1)),
+            Map.entry("Electronics", new Factor("Shopping", 60.0, "item", 1)),
+            Map.entry("Furniture",   new Factor("Shopping", 40.0, "item", 1))
     );
+
+    public static boolean isSubCategory(String value) {
+        return FACTORS.containsKey(value);
+    }
+
+    public static boolean isCategory(String value) {
+        return FACTORS.values().stream().anyMatch(f -> f.category().equals(value));
+    }
+
+    public static Double challengeMin(String subCategory) {
+        Factor f = FACTORS.get(subCategory);
+        return f == null ? null : f.challengeMin();
+    }
+
+    public static String unitOf(String subCategory) {
+        Factor f = FACTORS.get(subCategory);
+        return f == null ? null : f.unit();
+    }
+
+    public static boolean countsForChallenge(Activity a) {
+        Factor f = FACTORS.get(a.getActivity());
+        if (f == null) return false;
+        Double amount = a.getAmount() != null ? a.getAmount() : amountFromDetail(a.getDetail());
+        return amount != null && amount >= f.challengeMin();
+    }
+
+    private static Double amountFromDetail(String detail) {
+        if (detail == null || detail.isBlank()) return null;
+        try {
+            return Double.parseDouble(detail.trim().split("\\s+")[0]);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
 
     private static final double HIGH_THRESHOLD = 5.0;
 
@@ -70,6 +104,7 @@ public class EmissionService {
         Factor factor = factorOf(req);
         double co2 = Math.round(factor.co2PerUnit() * req.amount() * 100.0) / 100.0;
         activity.setActivity(req.subCategory());
+        activity.setAmount(req.amount());
         activity.setDetail(trimNumber(req.amount()) + " " + factor.unit());
         activity.setCo2(co2);
         activity.setCategory(factor.category());

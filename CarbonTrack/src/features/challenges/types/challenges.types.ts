@@ -12,6 +12,8 @@ export interface ChallengeView {
   status: ChallengeStatus | null;
   matchType: MatchType;
   matchValue: string;
+  minAmount?: number | null;
+  minUnit?: string | null;
 }
 
 export interface AdminChallenge {

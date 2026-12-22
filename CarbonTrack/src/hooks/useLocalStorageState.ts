@@ -1,32 +1,31 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { readStorage, subscribeStorage, writeStorage } from "@/utils/storage";
 
 export function useLocalStorageState<T>(key: string, initial: T) {
-  const [value, setValue] = useState<T>(initial);
+  const [fallback] = useState(initial);
+  const raw = useSyncExternalStore(
+    subscribeStorage,
+    () => readStorage(key),
+    () => null
+  );
 
-  useEffect(() => {
+  const value = useMemo<T>(() => {
+    if (raw === null) return fallback;
     try {
-      const raw = localStorage.getItem(key);
-      if (raw !== null) setValue(JSON.parse(raw) as T);
+      return JSON.parse(raw) as T;
     } catch {
-      /* localStorage bị chặn / dữ liệu hỏng */
+      return fallback;
     }
-  }, [key]);
+  }, [raw, fallback]);
 
   const set = useCallback(
     (next: T | ((prev: T) => T)) => {
-      setValue((prev) => {
-        const v = typeof next === "function" ? (next as (p: T) => T)(prev) : next;
-        try {
-          localStorage.setItem(key, JSON.stringify(v));
-        } catch {
-          /* bỏ qua */
-        }
-        return v;
-      });
+      const v = typeof next === "function" ? (next as (p: T) => T)(value) : next;
+      writeStorage(key, JSON.stringify(v));
     },
-    [key]
+    [key, value]
   );
 
   return [value, set] as const;

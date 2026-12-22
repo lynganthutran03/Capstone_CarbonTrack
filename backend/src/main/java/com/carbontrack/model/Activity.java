@@ -21,6 +21,7 @@ public class Activity implements HasId {
     private String date;
     private String activity;
     private String detail;
+    private Double amount;
     private double co2;
     private String category;
     private String status;

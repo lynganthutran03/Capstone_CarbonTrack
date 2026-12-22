@@ -42,7 +42,7 @@ export default function PersonalInfoSection({
         <SettingsSection icon={<FaUser size={16} />} iconCls="text-brand-600 bg-brand-50" title={t("settings.personalInfo")}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField label={t("settings.displayName")}>
-              <Input type="text" value={name} onChange={(e) => onNameChange(e.target.value)} />
+              <Input type="text" value={name} onChange={(e) => onNameChange(e.target.value)} maxLength={50} />
             </FormField>
             <FormField label={t("common.email")}>
               <Input type="email" value={profile?.email ?? ""} readOnly className="bg-subtle text-muted cursor-not-allowed" />
