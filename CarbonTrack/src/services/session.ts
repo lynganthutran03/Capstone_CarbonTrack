@@ -42,6 +42,12 @@ export function updateStoredUser(patch: Partial<AuthUser>) {
   window.dispatchEvent(new Event(USER_UPDATED_EVENT));
 }
 
+export function updateToken(token: string) {
+  if (!isBrowser()) return;
+  const store = localStorage.getItem(TOKEN_KEY) ? localStorage : sessionStorage;
+  store.setItem(TOKEN_KEY, token);
+}
+
 export const isLoggedIn = () => !!getToken();
 
 export function clearSession() {

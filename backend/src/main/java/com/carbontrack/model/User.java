@@ -33,6 +33,8 @@ public class User implements HasId {
 
     private int points;
 
+    private int tokenVersion;
+
     private String avatarUrl;
 
     private Instant createdAt;

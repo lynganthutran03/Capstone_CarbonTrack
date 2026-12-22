@@ -7,7 +7,8 @@ import com.carbontrack.dto.UserDtos.UpdateTrackingRequest;
 import com.carbontrack.dto.UserDtos.UserProfile;
 import com.carbontrack.service.UserService;
 import jakarta.validation.Valid;
-import org.springframework.http.ResponseEntity;
+import java.util.Map;
+
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -45,9 +46,9 @@ public class UserController {
     }
 
     @PutMapping("/me/password")
-    public ResponseEntity<Void> changePassword(@AuthenticationPrincipal String userId,
-                                               @Valid @RequestBody ChangePasswordRequest request) {
-        userService.changePassword(userId, request.currentPassword(), request.newPassword());
-        return ResponseEntity.noContent().build();
+    public Map<String, String> changePassword(@AuthenticationPrincipal String userId,
+                                              @Valid @RequestBody ChangePasswordRequest request) {
+        String token = userService.changePassword(userId, request.currentPassword(), request.newPassword());
+        return Map.of("token", token);
     }
 }

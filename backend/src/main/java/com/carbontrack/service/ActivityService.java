@@ -21,10 +21,13 @@ public class ActivityService {
 
     private final ActivityRepository repository;
     private final EmissionService emissionService;
+    private final ChallengeService challengeService;
 
-    public ActivityService(ActivityRepository repository, EmissionService emissionService) {
+    public ActivityService(ActivityRepository repository, EmissionService emissionService,
+                           ChallengeService challengeService) {
         this.repository = repository;
         this.emissionService = emissionService;
+        this.challengeService = challengeService;
     }
 
     public List<Activity> getByUserId(String userId) {
@@ -38,14 +41,17 @@ public class ActivityService {
     }
 
     public Activity log(String userId, ActivityRequest req) {
-        Activity activity = emissionService.buildActivity(userId, req);
-        return repository.save(activity);
+        Activity saved = repository.save(emissionService.buildActivity(userId, req));
+        challengeService.refreshProgress(userId);
+        return saved;
     }
 
     public Activity update(String userId, String id, ActivityRequest req) {
         Activity activity = findOwned(userId, id);
         emissionService.applyUpdate(activity, req);
-        return repository.save(activity);
+        Activity saved = repository.save(activity);
+        challengeService.refreshProgress(userId);
+        return saved;
     }
 
     public void delete(String userId, String id) {

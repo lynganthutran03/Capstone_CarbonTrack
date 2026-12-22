@@ -1,10 +1,10 @@
 import type { UserProfile } from "@/types";
 import { request } from "./http";
-import { updateStoredUser } from "./session";
+import { updateStoredUser, updateToken } from "./session";
 
 export async function getProfile(): Promise<UserProfile> {
   const profile = await request<UserProfile>("/api/users/me");
-  updateStoredUser({ name: profile.name, avatarUrl: profile.avatarUrl });
+  updateStoredUser({ name: profile.name, avatarUrl: profile.avatarUrl, role: profile.role });
   return profile;
 }
 
@@ -23,5 +23,10 @@ export async function updateAvatar(avatarUrl: string | null): Promise<UserProfil
 export const updateTracking = (yearlyGoalKg: number) =>
   request<UserProfile>("/api/users/me/tracking", { method: "PUT", body: { yearlyGoalKg } });
 
-export const changePassword = (currentPassword: string, newPassword: string) =>
-  request("/api/users/me/password", { method: "PUT", body: { currentPassword, newPassword } });
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  const { token } = await request<{ token: string }>("/api/users/me/password", {
+    method: "PUT",
+    body: { currentPassword, newPassword },
+  });
+  updateToken(token);
+}

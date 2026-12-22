@@ -90,6 +90,7 @@ const common = {
     wrongCredentials: "Incorrect email or password",
     emailTaken: "This email is already registered",
     errorCode: "Error {code}",
+    tooManyRequests: "Too many attempts. Please wait a few minutes and try again.",
   },
   presence: {
     never: "Never active",

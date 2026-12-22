@@ -1,6 +1,7 @@
 package com.carbontrack.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -13,12 +14,13 @@ import org.springframework.stereotype.Service;
 import javax.crypto.SecretKey;
 import java.util.Date;
 import java.util.Map;
-import java.util.function.Function;
 
 @Service
 public class JwtService {
 
     private static final Logger log = LoggerFactory.getLogger(JwtService.class);
+
+    public record TokenClaims(String userId, int tokenVersion) {}
 
     @Value("${app.jwt.secret}")
     private String secret;
@@ -37,48 +39,27 @@ public class JwtService {
                 normalized.length(), !normalized.equals(secret));
     }
 
-    private SecretKey getKey() {
-        return key;
-    }
-
-    public String generateToken(String email, String role, String userId) {
+    public String generateToken(String email, String role, String userId, int tokenVersion) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expirationMs);
         return Jwts.builder()
                 .subject(email)
-                .claims(Map.of("role", role, "userId", userId))
+                .claims(Map.of("role", role, "userId", userId, "tv", tokenVersion))
                 .issuedAt(now)
                 .expiration(expiry)
-                .signWith(getKey())
+                .signWith(key)
                 .compact();
     }
 
-    public String extractEmail(String token) {
-        return extractClaim(token, Claims::getSubject);
-    }
-
-    public String extractRole(String token) {
-        return extractClaim(token, claims -> claims.get("role", String.class));
-    }
-
-    public String extractUserId(String token) {
-        return extractClaim(token, claims -> claims.get("userId", String.class));
-    }
-
-    public boolean isValid(String token) {
+    public TokenClaims parse(String token) {
         try {
-            return extractClaim(token, Claims::getExpiration).after(new Date());
-        } catch (Exception e) {
-            return false;
+            Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+            String userId = claims.get("userId", String.class);
+            if (userId == null) return null;
+            Number tv = claims.get("tv", Number.class);
+            return new TokenClaims(userId, tv == null ? 0 : tv.intValue());
+        } catch (JwtException | IllegalArgumentException e) {
+            return null;
         }
-    }
-
-    private <T> T extractClaim(String token, Function<Claims, T> resolver) {
-        Claims claims = Jwts.parser()
-                .verifyWith(getKey())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
-        return resolver.apply(claims);
     }
 }

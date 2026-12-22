@@ -14,6 +14,7 @@ import com.carbontrack.repository.ChallengeRepository;
 import com.carbontrack.repository.UserChallengeRepository;
 import com.carbontrack.repository.UserRepository;
 import com.mongodb.client.result.UpdateResult;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -78,6 +79,24 @@ public class ChallengeService {
         }).toList();
     }
 
+    public void refreshProgress(String userId) {
+        List<UserChallenge> open = userChallengeRepo.findByUserId(userId).stream()
+                .filter(uc -> !"COMPLETED".equals(uc.getStatus()))
+                .toList();
+        if (open.isEmpty()) return;
+        List<Activity> acts = activityRepo.findByUserId(userId);
+        Map<String, Challenge> byId = new HashMap<>();
+        challengeRepo.findAllById(open.stream().map(UserChallenge::getChallengeId).toList())
+                .forEach(ch -> byId.put(ch.getId(), ch));
+        for (UserChallenge uc : open) {
+            Challenge ch = byId.get(uc.getChallengeId());
+            if (ch == null || !ch.isActive()) continue;
+            if (computeProgress(acts, ch, uc.getJoinedDate()) >= ch.getTarget()) {
+                completeAndAward(uc, userId, ch.getPoints());
+            }
+        }
+    }
+
     private void completeAndAward(UserChallenge uc, String userId, int points) {
         Query notYetCompleted = new Query(Criteria.where("_id").is(uc.getId())
                 .and("status").ne("COMPLETED"));
@@ -119,8 +138,12 @@ public class ChallengeService {
         if (userChallengeRepo.findByUserIdAndChallengeId(userId, ch.getId()).isPresent()) {
             return;
         }
-        userChallengeRepo.save(new UserChallenge(
-                null, userId, challengeId, AppTime.today().toString(), "IN_PROGRESS"));
+        try {
+            userChallengeRepo.save(new UserChallenge(
+                    null, userId, challengeId, AppTime.today().toString(), "IN_PROGRESS"));
+        } catch (DuplicateKeyException alreadyJoined) {
+            return;
+        }
     }
 
     public List<AdminChallengeView> listAll() {

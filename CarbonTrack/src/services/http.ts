@@ -42,7 +42,8 @@ export async function request<T = void>(path: string, opts: RequestOptions = {})
     if (!window.location.pathname.startsWith("/login")) window.location.replace("/login");
   }
   if (!res.ok) {
-    throw new ApiError(res.status, errors?.[res.status] ?? (await readError(res)));
+    const fallback = res.status === 429 ? tStatic("ui.tooManyRequests") : undefined;
+    throw new ApiError(res.status, errors?.[res.status] ?? fallback ?? (await readError(res)));
   }
   const text = await res.text();
   return (text ? JSON.parse(text) : undefined) as T;

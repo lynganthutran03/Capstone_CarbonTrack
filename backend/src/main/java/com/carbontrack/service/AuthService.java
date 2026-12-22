@@ -1,5 +1,6 @@
 package com.carbontrack.service;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -11,6 +12,7 @@ import com.carbontrack.dto.AuthDtos.RegisterRequest;
 import com.carbontrack.model.User;
 import com.carbontrack.repository.UserRepository;
 import com.carbontrack.security.JwtService;
+import com.carbontrack.security.RateLimiter;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -23,15 +25,21 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final GoogleAuthService googleAuthService;
+    private final RateLimiter rateLimiter;
+
+    static final int MAX_FAILED_LOGINS = 5;
+    static final Duration LOCKOUT_WINDOW = Duration.ofMinutes(15);
 
     public AuthService(UserRepository userRepository,
                        PasswordEncoder passwordEncoder,
                        JwtService jwtService,
-                       GoogleAuthService googleAuthService) {
+                       GoogleAuthService googleAuthService,
+                       RateLimiter rateLimiter) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.googleAuthService = googleAuthService;
+        this.rateLimiter = rateLimiter;
     }
 
     public AuthResponse register(RegisterRequest req) {
@@ -52,14 +60,21 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest req) {
-        User user = findByEmail(req.email())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.UNAUTHORIZED, "Email hoặc mật khẩu không đúng"));
+        String attemptsKey = "login:" + normalize(req.email());
+        if (rateLimiter.isOver(attemptsKey, MAX_FAILED_LOGINS, LOCKOUT_WINDOW)) {
+            long minutes = Math.max(1, (rateLimiter.retryAfter(attemptsKey, LOCKOUT_WINDOW).toSeconds() + 59) / 60);
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "Too many failed attempts. Try again in " + minutes + " minutes.");
+        }
 
-        if (user.getPassword() == null || !passwordEncoder.matches(req.password(), user.getPassword())) {
+        User user = findByEmail(req.email()).orElse(null);
+        if (user == null || user.getPassword() == null
+                || !passwordEncoder.matches(req.password(), user.getPassword())) {
+            rateLimiter.record(attemptsKey, LOCKOUT_WINDOW);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email hoặc mật khẩu không đúng");
         }
 
+        rateLimiter.reset(attemptsKey);
         return buildResponse(user);
     }
 
@@ -101,7 +116,7 @@ public class AuthService {
     }
 
     private AuthResponse buildResponse(User user) {
-        String token = jwtService.generateToken(user.getEmail(), user.getRole(), user.getId());
+        String token = jwtService.generateToken(user.getEmail(), user.getRole(), user.getId(), user.getTokenVersion());
         return new AuthResponse(token, user.getId(), user.getName(), user.getEmail(), user.getRole(),
                 user.getAvatarUrl());
     }

@@ -92,6 +92,7 @@ const common: Pick<Messages, "common" | "category" | "sub" | "amountLabel" | "un
     wrongCredentials: "Email hoặc mật khẩu không đúng",
     emailTaken: "Email này đã được đăng ký",
     errorCode: "Lỗi {code}",
+    tooManyRequests: "Bạn thử quá nhiều lần. Vui lòng đợi vài phút rồi thử lại.",
   },
   presence: {
     never: "Chưa từng hoạt động",

@@ -75,6 +75,7 @@ public class PasswordResetService {
         PasswordResetToken t = load(token);
         User user = userRepo.findById(t.getUserId()).orElseThrow(this::invalid);
         user.setPassword(passwordEncoder.encode(newPassword));
+        user.setTokenVersion(user.getTokenVersion() + 1);
         userRepo.save(user);
         tokenRepo.deleteByUserId(user.getId());
     }
