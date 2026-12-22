@@ -81,7 +81,7 @@ export default function LogActivityModal({ isOpen, onClose, onSaved, activity }:
         />
       </div>
 
-      <label className="block mb-2 text-sm font-semibold text-ink">{t(`amountLabel.${f.category}`)}</label>
+      <label className="block mb-2 text-sm font-semibold text-ink">{tDyn(`amountLabelSub.${f.subCategory}`, t(`amountLabel.${f.category}`))}</label>
       <div className="mb-5 relative">
         <input
           type="number"
@@ -93,7 +93,7 @@ export default function LogActivityModal({ isOpen, onClose, onSaved, activity }:
           className="w-full border border-line-strong rounded-xl py-3 pl-4 pr-24 text-lg font-semibold text-ink outline-none transition-all focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
         />
         <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted text-sm font-medium pointer-events-none">
-          {t(`unit.${f.category}`)}
+          {tDyn(`unitSub.${f.subCategory}`, t(`unit.${f.category}`))}
         </span>
       </div>
 

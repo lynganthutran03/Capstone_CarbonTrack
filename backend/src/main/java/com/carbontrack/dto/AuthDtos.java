@@ -9,9 +9,9 @@ public class AuthDtos {
     public static final int MAX_NAME = 50;
 
     public record RegisterRequest(
-            @NotBlank @Size(max = MAX_NAME, message = "Tên tối đa 50 ký tự") String name,
+            @NotBlank @Size(max = MAX_NAME, message = "NAME_TOO_LONG") String name,
             @Email @NotBlank String email,
-            @NotBlank @Size(min = 6, message = "Mật khẩu tối thiểu 6 ký tự") String password
+            @NotBlank @Size(min = 6, message = "PASSWORD_TOO_SHORT") String password
     ) {}
 
     public record LoginRequest(
@@ -23,7 +23,7 @@ public class AuthDtos {
 
     public record ResetPasswordRequest(
             @NotBlank String token,
-            @NotBlank @Size(min = 6, message = "Mật khẩu tối thiểu 6 ký tự") String password
+            @NotBlank @Size(min = 6, message = "PASSWORD_TOO_SHORT") String password
     ) {}
 
     public record GoogleLoginRequest(@NotBlank String accessToken) {}

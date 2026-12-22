@@ -1,5 +1,6 @@
 package com.carbontrack.service;
 
+import com.carbontrack.error.ApiError;
 import com.carbontrack.dto.CommunityDtos.*;
 import static com.carbontrack.dto.CommunityDtos.*;
 import com.carbontrack.model.Comment;
@@ -16,9 +17,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.*;
@@ -36,13 +35,17 @@ public class CommunityService {
     private final MongoTemplate mongo;
     private final UploadService uploadService;
 
+    private final NotificationService notifications;
+
     public CommunityService(PostRepository postRepo, CommentRepository commentRepo,
-                            UserRepository userRepo, MongoTemplate mongo, UploadService uploadService) {
+                            UserRepository userRepo, MongoTemplate mongo, UploadService uploadService,
+                            NotificationService notifications) {
         this.postRepo = postRepo;
         this.commentRepo = commentRepo;
         this.userRepo = userRepo;
         this.mongo = mongo;
         this.uploadService = uploadService;
+        this.notifications = notifications;
     }
 
     public FeedPage feed(String viewerId, int page) {
@@ -66,7 +69,7 @@ public class CommunityService {
     public PostView getPost(String viewerId, String postId) {
         User viewer = loadUser(viewerId);
         Post p = loadPost(postId);
-        if (mutedOf(viewer).contains(p.getUserId())) throw notFound("Post not found");
+        if (mutedOf(viewer).contains(p.getUserId())) throw ApiError.POST_NOT_FOUND.ex();
         List<Comment> preview = previewOf(p.getId(), new HashSet<>(mutedOf(viewer)));
         List<String> ids = new ArrayList<>(recentLikerIds(p));
         ids.add(p.getUserId());
@@ -78,11 +81,11 @@ public class CommunityService {
         String content = req.content() == null ? "" : req.content().trim();
         List<String> images = req.imageUrls() == null ? List.of() : req.imageUrls();
         if (content.isEmpty() && images.isEmpty()) {
-            throw bad("Post cannot be empty");
+            throw ApiError.POST_EMPTY.ex();
         }
-        if (content.length() > MAX_CONTENT) throw bad("Post is too long (max " + MAX_CONTENT + " characters)");
-        if (images.size() > MAX_IMAGES) throw bad("Maximum " + MAX_IMAGES + " images per post");
-        if (!images.stream().allMatch(u -> uploadService.isOwnImage(u, UploadService.Kind.POST))) throw bad("Invalid image URL");
+        if (content.length() > MAX_CONTENT) throw ApiError.POST_TOO_LONG.ex("max", MAX_CONTENT);
+        if (images.size() > MAX_IMAGES) throw ApiError.TOO_MANY_IMAGES.ex("max", MAX_IMAGES);
+        if (!images.stream().allMatch(u -> uploadService.isOwnImage(u, UploadService.Kind.POST))) throw ApiError.INVALID_IMAGE_URL.ex();
 
         Post p = new Post();
         p.setUserId(userId);
@@ -98,10 +101,11 @@ public class CommunityService {
         User me = loadUser(userId);
         Post p = loadPost(postId);
         if (!p.getUserId().equals(userId) && !isAdmin(me)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only delete your own posts");
+            throw ApiError.CANNOT_DELETE_POST.ex();
         }
         commentRepo.deleteByPostId(postId);
         postRepo.deleteById(postId);
+        notifications.deleteForPost(postId);
     }
 
     public LikeResult toggleLike(String userId, String postId) {
@@ -110,7 +114,9 @@ public class CommunityService {
         Update u = liked ? new Update().pull("likedBy", userId) : new Update().addToSet("likedBy", userId);
         Post updated = mongo.findAndModify(byId(postId), u,
                 FindAndModifyOptions.options().returnNew(true), Post.class);
-        if (updated == null) throw notFound("Post not found");
+        if (updated == null) throw ApiError.POST_NOT_FOUND.ex();
+        if (liked) notifications.postUnliked(userId, postId);
+        else notifications.postLiked(userId, updated);
         return new LikeResult(updated.getLikedBy().size(), updated.getLikedBy().contains(userId),
                 likersOf(updated, usersById(recentLikerIds(updated))));
     }
@@ -120,7 +126,7 @@ public class CommunityService {
     }
 
     public List<Author> commentLikers(String commentId) {
-        Comment c = commentRepo.findById(commentId).orElseThrow(() -> notFound("Comment not found"));
+        Comment c = commentRepo.findById(commentId).orElseThrow(ApiError.COMMENT_NOT_FOUND::ex);
         return likersFromIds(c.getLikedBy() == null ? List.of() : c.getLikedBy());
     }
 
@@ -137,7 +143,7 @@ public class CommunityService {
     }
 
     public ShareResult share(String userId, String postId) {
-        if (loadPost(postId).getUserId().equals(userId)) throw bad("You can't share your own post");
+        if (loadPost(postId).getUserId().equals(userId)) throw ApiError.CANNOT_SHARE_OWN_POST.ex();
         Query notYet = new Query(Criteria.where("_id").is(postId).and("sharedBy").ne(userId));
         Post updated = mongo.findAndModify(notYet,
                 new Update().addToSet("sharedBy", userId).inc("shareCount", 1),
@@ -172,13 +178,14 @@ public class CommunityService {
     public CommentView addComment(String userId, String postId, CreateCommentRequest req) {
         Post post = loadPost(postId);
         String content = req.content().trim();
-        if (content.isEmpty()) throw bad("Comment cannot be empty");
+        if (content.isEmpty()) throw ApiError.COMMENT_EMPTY.ex();
 
         String parentId = null;
+        Comment parent = null;
         if (req.parentId() != null && !req.parentId().isBlank()) {
-            Comment parent = commentRepo.findById(req.parentId())
-                    .orElseThrow(() -> notFound("Comment not found"));
-            if (!parent.getPostId().equals(postId)) throw bad("Comment does not belong to this post");
+            parent = commentRepo.findById(req.parentId())
+                    .orElseThrow(ApiError.COMMENT_NOT_FOUND::ex);
+            if (!parent.getPostId().equals(postId)) throw ApiError.COMMENT_WRONG_POST.ex();
             parentId = parent.getParentId() != null ? parent.getParentId() : parent.getId();
         }
 
@@ -190,39 +197,46 @@ public class CommunityService {
         c.setCreatedAt(Instant.now());
         Comment saved = commentRepo.save(c);
         mongo.updateFirst(byId(postId), new Update().inc("commentCount", 1), Post.class);
+        notifications.commented(userId, post, saved, parent);
         User me = loadUser(userId);
         return toView(saved, me, me, post.getUserId().equals(userId), 0);
     }
 
     public int deleteComment(String userId, String commentId) {
         User me = loadUser(userId);
-        Comment c = commentRepo.findById(commentId).orElseThrow(() -> notFound("Comment not found"));
+        Comment c = commentRepo.findById(commentId).orElseThrow(ApiError.COMMENT_NOT_FOUND::ex);
         boolean postOwner = postRepo.findById(c.getPostId())
                 .map(p -> p.getUserId().equals(userId)).orElse(false);
         if (!c.getUserId().equals(userId) && !postOwner && !isAdmin(me)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot delete this comment");
+            throw ApiError.CANNOT_DELETE_COMMENT.ex();
         }
         return removeWithReplies(c);
     }
 
     private int removeWithReplies(Comment c) {
-        int deleted = 1;
+        List<String> removedIds = new ArrayList<>(List.of(c.getId()));
         if (c.getParentId() == null) {
-            deleted += (int) commentRepo.countByParentId(c.getId());
+            Query replies = new Query(Criteria.where("parentId").is(c.getId()));
+            replies.fields().include("_id");
+            mongo.find(replies, Comment.class).forEach(r -> removedIds.add(r.getId()));
             commentRepo.deleteByParentId(c.getId());
         }
+        int deleted = removedIds.size();
         commentRepo.deleteById(c.getId());
+        notifications.deleteForComments(removedIds);
         mongo.updateFirst(byId(c.getPostId()), new Update().inc("commentCount", -deleted), Post.class);
         return deleted;
     }
 
     public LikeResult toggleCommentLike(String userId, String commentId) {
-        Comment c = commentRepo.findById(commentId).orElseThrow(() -> notFound("Comment not found"));
+        Comment c = commentRepo.findById(commentId).orElseThrow(ApiError.COMMENT_NOT_FOUND::ex);
         boolean liked = c.getLikedBy() != null && c.getLikedBy().contains(userId);
         Update u = liked ? new Update().pull("likedBy", userId) : new Update().addToSet("likedBy", userId);
         Comment updated = mongo.findAndModify(byId(commentId), u,
                 FindAndModifyOptions.options().returnNew(true), Comment.class);
-        if (updated == null) throw notFound("Comment not found");
+        if (updated == null) throw ApiError.COMMENT_NOT_FOUND.ex();
+        if (liked) notifications.commentUnliked(userId, commentId);
+        else notifications.commentLiked(userId, updated);
         return new LikeResult(updated.getLikedBy().size(), updated.getLikedBy().contains(userId));
     }
 
@@ -234,8 +248,8 @@ public class CommunityService {
     }
 
     public void mute(String userId, String targetId) {
-        if (userId.equals(targetId)) throw bad("You cannot mute yourself");
-        if (!userRepo.existsById(targetId)) throw notFound("User not found");
+        if (userId.equals(targetId)) throw ApiError.CANNOT_MUTE_SELF.ex();
+        if (!userRepo.existsById(targetId)) throw ApiError.USER_NOT_FOUND.ex();
         mongo.updateFirst(byId(userId), new Update().addToSet("mutedUserIds", targetId), User.class);
     }
 
@@ -254,7 +268,11 @@ public class CommunityService {
         commentRepo.findByUserId(userId).forEach(c -> {
             if (commentRepo.existsById(c.getId())) removeWithReplies(c);
         });
-        postRepo.findByUserId(userId).forEach(p -> commentRepo.deleteByPostId(p.getId()));
+        postRepo.findByUserId(userId).forEach(p -> {
+            commentRepo.deleteByPostId(p.getId());
+            notifications.deleteForPost(p.getId());
+        });
+        notifications.deleteForUser(userId);
         postRepo.deleteByUserId(userId);
         mongo.updateMulti(new Query(), new Update().pull("likedBy", userId), Post.class);
         mongo.updateMulti(new Query(Criteria.where("sharedBy").is(userId)),
@@ -327,23 +345,15 @@ public class CommunityService {
     }
 
     private User loadUser(String id) {
-        return userRepo.findById(id).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
+        return userRepo.findById(id).orElseThrow(ApiError.SESSION_INVALID::ex);
     }
 
     private Post loadPost(String id) {
-        return postRepo.findById(id).orElseThrow(() -> notFound("Post not found"));
+        return postRepo.findById(id).orElseThrow(ApiError.POST_NOT_FOUND::ex);
     }
 
     private static Query byId(String id) {
         return new Query(Criteria.where("_id").is(id));
     }
 
-    private static ResponseStatusException bad(String msg) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, msg);
-    }
-
-    private static ResponseStatusException notFound(String msg) {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND, msg);
-    }
 }

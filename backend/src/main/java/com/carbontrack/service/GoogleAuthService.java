@@ -1,8 +1,8 @@
 package com.carbontrack.service;
 
+import com.carbontrack.error.ApiError;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -23,7 +23,7 @@ public class GoogleAuthService {
     @SuppressWarnings("unchecked")
     public GoogleUser verify(String accessToken) {
         if (clientId.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Google login chưa được cấu hình");
+            throw ApiError.GOOGLE_NOT_CONFIGURED.ex();
         }
         try {
             Map<String, Object> info = http.get()
@@ -49,6 +49,6 @@ public class GoogleAuthService {
     }
 
     private static ResponseStatusException invalid() {
-        return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Google token không hợp lệ");
+        return ApiError.GOOGLE_TOKEN_INVALID.ex();
     }
 }

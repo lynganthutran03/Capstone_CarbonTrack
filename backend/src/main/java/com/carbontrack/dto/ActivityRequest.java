@@ -8,5 +8,5 @@ public record ActivityRequest(
         @NotBlank String category,
         @NotBlank String subCategory,
         @Positive double amount,
-        @Pattern(regexp = "\\d{4}-\\d{2}-\\d{2}", message = "date must be yyyy-MM-dd") String date
+        @Pattern(regexp = "\\d{4}-\\d{2}-\\d{2}", message = "INVALID_DATE") String date
 ) {}

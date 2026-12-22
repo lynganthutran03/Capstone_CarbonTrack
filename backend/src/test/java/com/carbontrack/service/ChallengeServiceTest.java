@@ -38,6 +38,7 @@ class ChallengeServiceTest {
     private UserChallengeRepository userChallengeRepo;
     private ActivityRepository activityRepo;
     private MongoTemplate mongo;
+    private NotificationService notifications;
     private ChallengeService service;
 
     private final LocalDate joined = AppTime.today().minusDays(3);
@@ -49,8 +50,9 @@ class ChallengeServiceTest {
         userChallengeRepo = mock(UserChallengeRepository.class);
         activityRepo = mock(ActivityRepository.class);
         mongo = mock(MongoTemplate.class);
+        notifications = mock(NotificationService.class);
         service = new ChallengeService(challengeRepo, userChallengeRepo, activityRepo,
-                mock(UserRepository.class), mongo);
+                mock(UserRepository.class), mongo, notifications);
         when(challengeRepo.findByActiveTrue()).thenReturn(List.of(bus3));
     }
 
@@ -117,6 +119,7 @@ class ChallengeServiceTest {
 
         assertEquals("COMPLETED", view.status());
         verify(mongo, times(1)).updateFirst(any(Query.class), any(Update.class), eq(User.class));
+        verify(notifications).challengeCompleted("u1", bus3);
     }
 
     @Test
@@ -129,6 +132,7 @@ class ChallengeServiceTest {
         service.listForUser("u1");
 
         verify(mongo, never()).updateFirst(any(Query.class), any(Update.class), eq(User.class));
+        verifyNoInteractions(notifications);
     }
 
     @Test

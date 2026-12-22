@@ -2,6 +2,7 @@ package com.carbontrack.config;
 
 import com.carbontrack.model.Activity;
 import com.carbontrack.model.Comment;
+import com.carbontrack.model.Notification;
 import com.carbontrack.model.PasswordResetToken;
 import com.carbontrack.model.Post;
 import com.carbontrack.model.User;
@@ -27,7 +28,8 @@ public class IndexInitializer {
     private static final Logger log = LoggerFactory.getLogger(IndexInitializer.class);
 
     private static final List<Class<?>> INDEXED = List.of(
-            User.class, Activity.class, UserChallenge.class, Post.class, Comment.class, PasswordResetToken.class);
+            User.class, Activity.class, UserChallenge.class, Post.class, Comment.class, PasswordResetToken.class,
+            Notification.class);
 
     private final MongoTemplate mongo;
 

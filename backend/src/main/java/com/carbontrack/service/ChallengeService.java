@@ -1,5 +1,6 @@
 package com.carbontrack.service;
 
+import com.carbontrack.error.ApiError;
 import com.carbontrack.config.AppTime;
 import com.carbontrack.dto.ChallengeDtos.AdminChallengeView;
 import com.carbontrack.dto.ChallengeDtos.ChallengeView;
@@ -19,9 +20,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -44,12 +43,15 @@ public class ChallengeService {
     private final ActivityRepository activityRepo;
     private final UserRepository userRepo;
     private final MongoTemplate mongo;
+    private final NotificationService notifications;
 
     public ChallengeService(ChallengeRepository challengeRepo,
                             UserChallengeRepository userChallengeRepo,
                             ActivityRepository activityRepo,
                             UserRepository userRepo,
-                            MongoTemplate mongo) {
+                            MongoTemplate mongo,
+                            NotificationService notifications) {
+        this.notifications = notifications;
         this.challengeRepo = challengeRepo;
         this.userChallengeRepo = userChallengeRepo;
         this.activityRepo = activityRepo;
@@ -71,7 +73,7 @@ public class ChallengeService {
             String status = uc.getStatus();
 
             if (progress >= ch.getTarget() && !"COMPLETED".equals(status)) {
-                completeAndAward(uc, userId, ch.getPoints());
+                completeAndAward(uc, userId, ch);
                 status = "COMPLETED";
             }
 
@@ -92,19 +94,20 @@ public class ChallengeService {
             Challenge ch = byId.get(uc.getChallengeId());
             if (ch == null || !ch.isActive()) continue;
             if (computeProgress(acts, ch, uc.getJoinedDate()) >= ch.getTarget()) {
-                completeAndAward(uc, userId, ch.getPoints());
+                completeAndAward(uc, userId, ch);
             }
         }
     }
 
-    private void completeAndAward(UserChallenge uc, String userId, int points) {
+    private void completeAndAward(UserChallenge uc, String userId, Challenge ch) {
         Query notYetCompleted = new Query(Criteria.where("_id").is(uc.getId())
                 .and("status").ne("COMPLETED"));
         UpdateResult result = mongo.updateFirst(notYetCompleted,
                 new Update().set("status", "COMPLETED"), UserChallenge.class);
         if (result.getModifiedCount() == 1) {
             mongo.updateFirst(new Query(Criteria.where("_id").is(userId)),
-                    new Update().inc("points", points), User.class);
+                    new Update().inc("points", ch.getPoints()), User.class);
+            notifications.challengeCompleted(userId, ch);
         }
     }
 
@@ -134,7 +137,7 @@ public class ChallengeService {
 
     public void join(String userId, String challengeId) {
         Challenge ch = challengeRepo.findById(challengeId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Challenge not found"));
+                .orElseThrow(() -> ApiError.CHALLENGE_NOT_FOUND.ex());
         if (userChallengeRepo.findByUserIdAndChallengeId(userId, ch.getId()).isPresent()) {
             return;
         }
@@ -174,7 +177,7 @@ public class ChallengeService {
 
     public List<Participant> participants(String challengeId) {
         Challenge ch = challengeRepo.findById(challengeId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Challenge not found"));
+                .orElseThrow(() -> ApiError.CHALLENGE_NOT_FOUND.ex());
         List<UserChallenge> joins = userChallengeRepo.findByChallengeId(challengeId);
         Map<String, User> users = new HashMap<>();
         userRepo.findAllById(joins.stream().map(UserChallenge::getUserId).toList())
@@ -205,15 +208,13 @@ public class ChallengeService {
 
     public AdminChallengeView create(CreateChallengeRequest r) {
         if (!VALID_MATCH.contains(r.matchType())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "matchType phải là SUBCATEGORY hoặc CATEGORY");
+            throw ApiError.INVALID_MATCH_TYPE.ex();
         }
         boolean validValue = "CATEGORY".equals(r.matchType())
                 ? EmissionService.isCategory(r.matchValue())
                 : EmissionService.isSubCategory(r.matchValue());
         if (!validValue) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Unknown " + r.matchType().toLowerCase() + ": " + r.matchValue());
+            throw ApiError.UNKNOWN_MATCH_VALUE.ex("value", r.matchValue());
         }
         Challenge ch = new Challenge(null, r.title(), r.description(),
                 r.points(), r.matchType(), r.matchValue(), r.target(), true);
@@ -222,7 +223,7 @@ public class ChallengeService {
 
     public void delete(String challengeId) {
         if (!challengeRepo.existsById(challengeId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Challenge not found");
+            throw ApiError.CHALLENGE_NOT_FOUND.ex();
         }
         challengeRepo.deleteById(challengeId);
         userChallengeRepo.deleteByChallengeId(challengeId);

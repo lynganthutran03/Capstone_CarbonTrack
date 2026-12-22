@@ -1,11 +1,10 @@
 package com.carbontrack.service;
 
+import com.carbontrack.error.ApiError;
 import com.carbontrack.dto.ActivityRequest;
 import com.carbontrack.model.Activity;
 import com.carbontrack.repository.ActivityRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -61,9 +60,9 @@ public class ActivityService {
 
     private Activity findOwned(String userId, String id) {
         Activity activity = repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Activity not found"));
+                .orElseThrow(() -> ApiError.ACTIVITY_NOT_FOUND.ex());
         if (!userId.equals(activity.getUserId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not your activity");
+            throw ApiError.NOT_YOUR_ACTIVITY.ex();
         }
         return activity;
     }

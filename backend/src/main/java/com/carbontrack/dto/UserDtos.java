@@ -19,19 +19,19 @@ public class UserDtos {
     ) {}
 
     public record UpdateTrackingRequest(
-            @DecimalMin(value = "100", message = "Yearly goal must be at least 100 kg")
-            @DecimalMax(value = "100000", message = "Yearly goal must be at most 100,000 kg")
+            @DecimalMin(value = "100", message = "GOAL_OUT_OF_RANGE")
+            @DecimalMax(value = "100000", message = "GOAL_OUT_OF_RANGE")
             double yearlyGoalKg
     ) {}
 
     public record UpdateAvatarRequest(String avatarUrl) {}
 
     public record UpdateProfileRequest(
-            @NotBlank @Size(max = AuthDtos.MAX_NAME, message = "Tên tối đa 50 ký tự") String name
+            @NotBlank @Size(max = AuthDtos.MAX_NAME, message = "NAME_TOO_LONG") String name
     ) {}
 
     public record ChangePasswordRequest(
             String currentPassword,
-            @NotBlank @Size(min = 6, message = "Mật khẩu mới tối thiểu 6 ký tự") String newPassword
+            @NotBlank @Size(min = 6, message = "PASSWORD_TOO_SHORT") String newPassword
     ) {}
 }

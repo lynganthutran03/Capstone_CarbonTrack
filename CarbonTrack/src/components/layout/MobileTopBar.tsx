@@ -5,6 +5,7 @@ import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useT } from "@/i18n/I18nProvider";
+import NotificationBell from "@/features/notifications/components/NotificationBell";
 
 export default function MobileTopBar() {
   const t = useT();
@@ -22,13 +23,16 @@ export default function MobileTopBar() {
           </span>
         </Link>
 
-        <Link
-          href="/settings"
-          aria-label={t("nav.settings")}
-          className="w-9 h-9 rounded-full ring-2 ring-line-strong hover:ring-brand-500 transition-all active:scale-95 shadow-sm flex items-center justify-center shrink-0 overflow-hidden"
-        >
-          <Avatar id={user?.id} name={user?.name} avatarUrl={user?.avatarUrl} size="sm" />
-        </Link>
+        <div className="flex items-center gap-2">
+          <NotificationBell placement="topbar" />
+          <Link
+            href="/settings"
+            aria-label={t("nav.settings")}
+            className="w-9 h-9 rounded-full ring-2 ring-line-strong hover:ring-brand-500 transition-all active:scale-95 shadow-sm flex items-center justify-center shrink-0 overflow-hidden"
+          >
+            <Avatar id={user?.id} name={user?.name} avatarUrl={user?.avatarUrl} size="sm" />
+          </Link>
+        </div>
       </div>
     </header>
   );

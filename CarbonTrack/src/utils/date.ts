@@ -76,3 +76,10 @@ export function addDays(d: Date, days: number): Date {
   copy.setDate(copy.getDate() + days);
   return copy;
 }
+
+export function previousMonthKey(monthKey: string): string {
+  const [m, y] = monthKey.split("/").map(Number);
+  return monthKeyOf(new Date(y, m - 2, 1));
+}
+
+export const dayOf = (ddMMyyyy: string) => Number(ddMMyyyy.slice(0, 2));

@@ -6,6 +6,7 @@ import { categoryColor } from "@/constants/categories";
 import { daysInMonth, isInMonth, monthKeyOf, monthLabel, uniqueMonthKeys } from "@/utils/date";
 import { percent, round1, sumCo2, sumCo2By } from "@/utils/emission";
 import { useI18n } from "@/i18n/I18nProvider";
+import { compareWithLastMonth } from "../utils/monthComparison";
 
 export interface PieSlice {
   name: string;
@@ -55,6 +56,7 @@ export function useDashboardStats(activities: Activity[], chartMonth: string, mo
       lineData,
       chartMonthLabel: monthLabel(chartMonth, locale),
       recent: activities.slice(0, 3),
+      comparison: compareWithLastMonth(activities),
     };
   }, [activities, chartMonth, monthlyGoalKg, tDyn, locale]);
 }

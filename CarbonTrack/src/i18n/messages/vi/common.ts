@@ -1,6 +1,6 @@
 import type { Messages } from "../../types";
 
-const common: Pick<Messages, "common" | "category" | "sub" | "amountLabel" | "unit" | "status" | "time" | "table" | "ui" | "presence"> = {
+const common: Pick<Messages, "common" | "category" | "sub" | "amountLabel" | "amountLabelSub" | "unitSub" | "unit" | "status" | "time" | "table" | "ui" | "presence"> = {
   common: {
     language: "Ngôn ngữ",
     logout: "Đăng xuất",
@@ -45,6 +45,16 @@ const common: Pick<Messages, "common" | "category" | "sub" | "amountLabel" | "un
     Food: "Khối lượng (kg)",
     Energy: "Lượng dùng (kWh / m³)",
     Shopping: "Số lượng (món)",
+  },
+  amountLabelSub: {
+    Electricity: "Lượng điện dùng (kWh)",
+    Gas: "Lượng gas dùng (m³)",
+    Water: "Lượng nước dùng (m³)",
+  },
+  unitSub: {
+    Electricity: "kWh",
+    Gas: "m³",
+    Water: "m³",
   },
   unit: {
     Transport: "km",
@@ -92,7 +102,6 @@ const common: Pick<Messages, "common" | "category" | "sub" | "amountLabel" | "un
     wrongCredentials: "Email hoặc mật khẩu không đúng",
     emailTaken: "Email này đã được đăng ký",
     errorCode: "Lỗi {code}",
-    tooManyRequests: "Bạn thử quá nhiều lần. Vui lòng đợi vài phút rồi thử lại.",
   },
   presence: {
     never: "Chưa từng hoạt động",

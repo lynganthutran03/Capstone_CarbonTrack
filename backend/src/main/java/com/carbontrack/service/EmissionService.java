@@ -1,11 +1,10 @@
 package com.carbontrack.service;
 
+import com.carbontrack.error.ApiError;
 import com.carbontrack.config.AppTime;
 import com.carbontrack.dto.ActivityRequest;
 import com.carbontrack.model.Activity;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -86,8 +85,7 @@ public class EmissionService {
     public void applyUpdate(Activity activity, ActivityRequest req) {
         Factor factor = factorOf(req);
         if (!factor.category().equals(activity.getCategory())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Category can't be changed. Delete the activity and log a new one instead.");
+            throw ApiError.CATEGORY_LOCKED.ex();
         }
         if (req.date() != null) {
             LocalDate current = LocalDate.parse(activity.getDate(), DATE_FMT);
@@ -114,10 +112,10 @@ public class EmissionService {
     private Factor factorOf(ActivityRequest req) {
         Factor factor = FACTORS.get(req.subCategory());
         if (factor == null) {
-            throw bad("Unknown sub-category: " + req.subCategory());
+            throw ApiError.UNKNOWN_SUBCATEGORY.ex("value", req.subCategory());
         }
         if (req.category() != null && !factor.category().equals(req.category())) {
-            throw bad(req.subCategory() + " does not belong to category " + req.category());
+            throw ApiError.CATEGORY_MISMATCH.ex("subCategory", req.subCategory(), "category", req.category());
         }
         return factor;
     }
@@ -127,10 +125,10 @@ public class EmissionService {
         if (iso == null) return today;
         LocalDate date = parseIso(iso);
         if (date.isAfter(today)) {
-            throw bad("Date can't be in the future");
+            throw ApiError.DATE_IN_FUTURE.ex();
         }
         if (date.isBefore(today.minusDays(MAX_BACKDATE_DAYS))) {
-            throw bad("You can only log activities from the last " + MAX_BACKDATE_DAYS + " days");
+            throw ApiError.DATE_TOO_OLD.ex("days", MAX_BACKDATE_DAYS);
         }
         return date;
     }
@@ -139,13 +137,10 @@ public class EmissionService {
         try {
             return LocalDate.parse(iso);
         } catch (DateTimeParseException e) {
-            throw bad("Invalid date: " + iso);
+            throw ApiError.INVALID_DATE.ex();
         }
     }
 
-    private static ResponseStatusException bad(String msg) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, msg);
-    }
 
     private static String trimNumber(double value) {
         if (value == Math.floor(value)) {

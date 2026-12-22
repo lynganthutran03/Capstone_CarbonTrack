@@ -44,6 +44,16 @@ const common = {
     Energy: "Amount (kWh / m³)",
     Shopping: "Amount (items)",
   },
+  amountLabelSub: {
+    Electricity: "Electricity used (kWh)",
+    Gas: "Gas used (m³)",
+    Water: "Water used (m³)",
+  },
+  unitSub: {
+    Electricity: "kWh",
+    Gas: "m³",
+    Water: "m³",
+  },
   unit: {
     Transport: "km",
     Food: "kg",
@@ -90,7 +100,6 @@ const common = {
     wrongCredentials: "Incorrect email or password",
     emailTaken: "This email is already registered",
     errorCode: "Error {code}",
-    tooManyRequests: "Too many attempts. Please wait a few minutes and try again.",
   },
   presence: {
     never: "Never active",

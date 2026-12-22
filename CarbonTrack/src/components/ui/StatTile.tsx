@@ -9,6 +9,7 @@ interface StatTileProps {
   icon: React.ReactNode;
   variant?: Variant;
   iconCls?: string;
+  footer?: React.ReactNode;
 }
 
 const gradient: Record<Exclude<Variant, "white">, string> = {
@@ -24,6 +25,7 @@ export default function StatTile({
   icon,
   variant = "white",
   iconCls = "text-brand-600 bg-brand-50",
+  footer,
 }: StatTileProps) {
   const colored = variant !== "white";
   return (
@@ -44,6 +46,7 @@ export default function StatTile({
       </div>
       <div className={`text-2xl font-extrabold ${colored ? "" : "text-ink"}`}>{value}</div>
       {unit && <div className={`text-xs ${colored ? "text-white/70" : "text-muted"}`}>{unit}</div>}
+      {footer && <div className={`text-xs mt-2 font-semibold ${colored ? "text-white/90" : "text-muted"}`}>{footer}</div>}
     </div>
   );
 }

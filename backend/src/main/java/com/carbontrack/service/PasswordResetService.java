@@ -1,11 +1,11 @@
 package com.carbontrack.service;
 
+import com.carbontrack.error.ApiError;
 import com.carbontrack.model.PasswordResetToken;
 import com.carbontrack.model.User;
 import com.carbontrack.repository.PasswordResetTokenRepository;
 import com.carbontrack.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -91,8 +91,7 @@ public class PasswordResetService {
     }
 
     private ResponseStatusException invalid() {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                "This reset link is invalid or has expired. Please request a new one.");
+        return ApiError.RESET_LINK_INVALID.ex();
     }
 
     private static String newToken() {

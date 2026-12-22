@@ -1,10 +1,9 @@
 package com.carbontrack.service;
 
+import com.carbontrack.error.ApiError;
 import com.carbontrack.dto.CommunityDtos.UploadSignature;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -44,8 +43,7 @@ public class UploadService {
 
     public UploadSignature sign(Kind kind) {
         if (cloudName.isBlank() || apiKey.isBlank() || apiSecret.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Image upload is not configured (missing cloudinary.* in .env.properties)");
+            throw ApiError.UPLOAD_NOT_CONFIGURED.ex();
         }
         long timestamp = System.currentTimeMillis() / 1000;
         String toSign = "allowed_formats=" + ALLOWED_FORMATS

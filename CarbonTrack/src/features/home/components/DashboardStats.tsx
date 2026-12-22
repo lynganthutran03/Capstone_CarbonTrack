@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FaCloud, FaFire, FaFlag, FaStar, FaTriangleExclamation } from "react-icons/fa6";
+import { FaArrowDown, FaArrowUp, FaCloud, FaFire, FaFlag, FaStar, FaTriangleExclamation } from "react-icons/fa6";
 import StatTile from "@/components/ui/StatTile";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { round1 } from "@/utils/emission";
@@ -53,6 +53,18 @@ function GoalTile({
   );
 }
 
+function ChangeVsLastMonth({ pct }: { pct: number | null }) {
+  const t = useT();
+  if (pct === null) return <span>{t("home.noLastMonthData")}</span>;
+  if (pct === 0) return <span>{t("home.sameAsLastMonth")}</span>;
+  return (
+    <span className="inline-flex items-center gap-1">
+      {pct < 0 ? <FaArrowDown size={10} aria-hidden /> : <FaArrowUp size={10} aria-hidden />}
+      {t("home.vsLastMonth", { pct: Math.abs(pct) })}
+    </span>
+  );
+}
+
 export default function DashboardStats({
   totalThisMonth,
   highestLabel,
@@ -60,6 +72,7 @@ export default function DashboardStats({
   monthlyGoalKg,
   yearlyGoalKg,
   points,
+  changePct,
 }: {
   totalThisMonth: number;
   highestLabel: string;
@@ -67,11 +80,14 @@ export default function DashboardStats({
   monthlyGoalKg: number;
   yearlyGoalKg: number;
   points: number;
+  changePct: number | null;
 }) {
   const t = useT();
   return (
     <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6 mb-6">
-      <StatTile variant="brand" label={t("home.totalThisMonth")} value={totalThisMonth.toFixed(1)} unit="kg CO₂e" icon={<FaCloud size={16} />} />
+      <StatTile variant="brand" label={t("home.totalThisMonth")} value={totalThisMonth.toFixed(1)} unit="kg CO₂e" icon={<FaCloud size={16} />}
+        footer={<ChangeVsLastMonth pct={changePct} />}
+      />
       <StatTile
         label={t("home.highestActivity")}
         value={highestLabel}

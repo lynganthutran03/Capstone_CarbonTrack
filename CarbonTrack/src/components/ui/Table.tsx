@@ -1,9 +1,17 @@
 import React from "react";
 
-export function Table({ children, minWidth = 600 }: { children: React.ReactNode; minWidth?: number }) {
+export function Table({
+  children,
+  minWidth = 600,
+  fixed = false,
+}: {
+  children: React.ReactNode;
+  minWidth?: number;
+  fixed?: boolean;
+}) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse" style={{ minWidth }}>
+      <table className={`w-full border-collapse ${fixed ? "table-fixed" : ""}`} style={{ minWidth }}>
         {children}
       </table>
     </div>

@@ -10,6 +10,7 @@ import { useLocalStorageState } from "@/hooks/useLocalStorageState";
 import { logout } from "@/features/auth/services/auth.service";
 import { isActive, sidebarLinks } from "./navLinks";
 import { useT } from "@/i18n/I18nProvider";
+import NotificationBell from "@/features/notifications/components/NotificationBell";
 
 function Tip({ show, children }: { show: boolean; children: React.ReactNode }) {
   if (!show) return null;
@@ -37,7 +38,7 @@ export default function Sidebar() {
     <aside
       className={`${
         collapsed ? "w-[76px] px-3" : "w-[280px] px-5"
-      } bg-surface/80 backdrop-blur-sm flex flex-col py-8 shadow-soft sticky top-0 h-screen box-border shrink-0 transition-[width,padding] duration-200`}
+      } bg-surface/80 backdrop-blur-sm flex flex-col py-8 shadow-soft sticky top-0 z-40 h-screen box-border shrink-0 transition-[width,padding] duration-200`}
     >
       <div className={`flex items-center mb-10 ${collapsed ? "flex-col gap-4" : "gap-3"}`}>
         <Image src="/assets/logo.png" alt="CarbonTrack" width={32} height={32} className="shrink-0" />
@@ -73,11 +74,12 @@ export default function Sidebar() {
       </nav>
 
       <div className="mt-auto pt-6 border-t border-line">
-        <div className={`flex items-center mb-4 ${collapsed ? "justify-center" : "gap-3"}`}>
+        <div className={`flex items-center mb-4 ${collapsed ? "flex-col gap-3" : "gap-3"}`}>
           <Link href="/settings" title={collapsed ? user?.name : t("nav.changeAvatar")} className="group relative">
             <Avatar id={user?.id} name={user?.name ?? t("common.user")} avatarUrl={user?.avatarUrl} size={collapsed ? "sm" : "md"} />
           </Link>
-          {!collapsed && <span className="font-semibold text-ink truncate">{user?.name ?? t("common.user")}</span>}
+          {!collapsed && <span className="font-semibold text-ink truncate flex-1 min-w-0">{user?.name ?? t("common.user")}</span>}
+          <NotificationBell placement="sidebar" />
         </div>
         <button
           onClick={handleLogout}

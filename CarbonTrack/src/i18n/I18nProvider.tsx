@@ -42,6 +42,9 @@ function readLang(): Lang {
 
 export const tStatic: TFunc = (key, vars) => format(lookup(DICTS[currentLang], key) ?? lookup(en, key) ?? key, vars);
 
+export const tStaticDyn = (key: string, fallback: string, vars?: TVars) =>
+  format(lookup(DICTS[currentLang], key) ?? lookup(en, key) ?? fallback, vars);
+
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const lang = useSyncExternalStore(subscribeStorage, readLang, () => "en" as Lang);
 

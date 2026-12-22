@@ -1,13 +1,12 @@
 package com.carbontrack.service;
 
+import com.carbontrack.error.ApiError;
 import com.carbontrack.dto.AdminDtos.AdminUserView;
 import com.carbontrack.model.User;
 import com.carbontrack.repository.ActivityRepository;
 import com.carbontrack.repository.UserChallengeRepository;
 import com.carbontrack.repository.UserRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.List;
@@ -41,13 +40,13 @@ public class AdminService {
 
     public AdminUserView changeRole(String callerId, String targetId, String role) {
         if (!VALID_ROLES.contains(role)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Role không hợp lệ");
+            throw ApiError.INVALID_ROLE.ex();
         }
         if (callerId.equals(targetId)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể tự đổi role của chính mình");
+            throw ApiError.CANNOT_CHANGE_OWN_ROLE.ex();
         }
         User target = userRepository.findById(targetId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+                .orElseThrow(() -> ApiError.USER_NOT_FOUND.ex());
         target.setRole(role);
         User saved = userRepository.save(target);
         return toView(saved);
@@ -55,10 +54,10 @@ public class AdminService {
 
     public void deleteUser(String callerId, String targetId) {
         if (callerId.equals(targetId)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể tự xóa chính mình");
+            throw ApiError.CANNOT_DELETE_SELF.ex();
         }
         if (!userRepository.existsById(targetId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
+            throw ApiError.USER_NOT_FOUND.ex();
         }
         activityRepository.deleteByUserId(targetId);
         userChallengeRepository.deleteByUserId(targetId);

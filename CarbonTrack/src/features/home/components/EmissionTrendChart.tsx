@@ -24,11 +24,11 @@ export default function EmissionTrendChart({
   const t = useT();
   return (
     <div className="bg-surface rounded-2xl p-6 shadow-card">
-      <div className="flex items-start justify-between gap-3 mb-6">
-        <SectionTitle className="min-w-0" subtitle={t("home.trendSubtitle", { month: monthLabel })}>
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
+        <SectionTitle className="flex-1 min-w-[12rem]" subtitle={t("home.trendSubtitle", { month: monthLabel })}>
           {t("home.trendTitle")}
         </SectionTitle>
-        <div className="w-48 shrink-0">
+        <div className="w-full sm:w-48 shrink-0">
           <Select value={month} onChange={onMonthChange} options={monthOptions} />
         </div>
       </div>

@@ -1,13 +1,12 @@
 package com.carbontrack.service;
 
+import com.carbontrack.error.ApiError;
 import com.carbontrack.dto.UserDtos.UserProfile;
 import com.carbontrack.model.User;
 import com.carbontrack.repository.UserRepository;
 import com.carbontrack.security.JwtService;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class UserService {
@@ -28,7 +27,7 @@ public class UserService {
 
     private User findOrThrow(String userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
+                .orElseThrow(() -> ApiError.SESSION_INVALID.ex());
     }
 
     public UserProfile getProfile(String userId) {
@@ -46,7 +45,7 @@ public class UserService {
 
         if (user.getPassword() != null
                 && (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPassword()))) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu hiện tại không đúng");
+            throw ApiError.WRONG_CURRENT_PASSWORD.ex();
         }
 
         user.setPassword(passwordEncoder.encode(newPassword));
@@ -63,7 +62,7 @@ public class UserService {
 
     public UserProfile updateAvatar(String userId, String avatarUrl) {
         if (avatarUrl != null && !uploadService.isOwnImage(avatarUrl, UploadService.Kind.AVATAR)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid avatar URL");
+            throw ApiError.INVALID_AVATAR_URL.ex();
         }
         User user = findOrThrow(userId);
         user.setAvatarUrl(avatarUrl);

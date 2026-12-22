@@ -1,5 +1,6 @@
 package com.carbontrack.service;
 
+import com.carbontrack.error.ApiError;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -13,10 +14,8 @@ import com.carbontrack.model.User;
 import com.carbontrack.repository.UserRepository;
 import com.carbontrack.security.JwtService;
 import com.carbontrack.security.RateLimiter;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AuthService {
@@ -45,7 +44,7 @@ public class AuthService {
     public AuthResponse register(RegisterRequest req) {
         String email = normalize(req.email());
         if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email đã được đăng ký");
+            throw ApiError.EMAIL_TAKEN.ex();
         }
 
         User user = new User();
@@ -63,15 +62,14 @@ public class AuthService {
         String attemptsKey = "login:" + normalize(req.email());
         if (rateLimiter.isOver(attemptsKey, MAX_FAILED_LOGINS, LOCKOUT_WINDOW)) {
             long minutes = Math.max(1, (rateLimiter.retryAfter(attemptsKey, LOCKOUT_WINDOW).toSeconds() + 59) / 60);
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                    "Too many failed attempts. Try again in " + minutes + " minutes.");
+            throw ApiError.TOO_MANY_LOGIN_ATTEMPTS.ex("minutes", minutes);
         }
 
         User user = findByEmail(req.email()).orElse(null);
         if (user == null || user.getPassword() == null
                 || !passwordEncoder.matches(req.password(), user.getPassword())) {
             rateLimiter.record(attemptsKey, LOCKOUT_WINDOW);
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email hoặc mật khẩu không đúng");
+            throw ApiError.WRONG_CREDENTIALS.ex();
         }
 
         rateLimiter.reset(attemptsKey);
@@ -109,8 +107,7 @@ public class AuthService {
     private Optional<User> findByEmail(String email) {
         List<User> matches = userRepository.findAllByEmailIgnoreCase(normalize(email));
         if (matches.size() > 1) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Có nhiều tài khoản trùng email này, vui lòng liên hệ admin");
+            throw ApiError.DUPLICATE_EMAIL_ACCOUNTS.ex();
         }
         return matches.stream().findFirst();
     }

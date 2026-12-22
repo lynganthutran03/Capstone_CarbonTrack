@@ -9,6 +9,9 @@ import challenges from "./challenges";
 import community from "./community";
 import recommendations from "./recommendations";
 import admin from "./admin";
+import errors from "./errors";
+import notifications from "./notifications";
+import report from "./report";
 
 const vi: Messages = {
   ...common,
@@ -21,6 +24,9 @@ const vi: Messages = {
   ...community,
   ...recommendations,
   ...admin,
+  ...errors,
+  ...notifications,
+  ...report,
 };
 
 export default vi;

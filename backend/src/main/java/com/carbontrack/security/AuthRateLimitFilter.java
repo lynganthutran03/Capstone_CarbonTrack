@@ -1,5 +1,6 @@
 package com.carbontrack.security;
 
+import com.carbontrack.error.ApiError;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -11,6 +12,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.Map;
 
 @Component
 public class AuthRateLimitFilter extends OncePerRequestFilter {
@@ -40,8 +42,9 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setHeader("Retry-After", String.valueOf(seconds));
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            response.getWriter().write("{\"status\":429,\"error\":\"Too Many Requests\","
-                    + "\"message\":\"Too many requests. Please try again in " + seconds + " seconds.\"}");
+            String message = ApiError.RATE_LIMITED.format(Map.of("seconds", seconds));
+            response.getWriter().write("{\"status\":429,\"error\":\"Too Many Requests\",\"code\":\"RATE_LIMITED\","
+                    + "\"message\":\"" + message + "\",\"params\":{\"seconds\":" + seconds + "}}");
             return;
         }
         chain.doFilter(request, response);

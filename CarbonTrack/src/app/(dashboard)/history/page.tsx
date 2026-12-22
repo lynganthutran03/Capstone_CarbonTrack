@@ -1,8 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { FaFileArrowDown } from "react-icons/fa6";
-import Button from "@/components/ui/Button";
 import PageHeader from "@/components/ui/PageHeader";
 import Pagination from "@/components/ui/Pagination";
 import { useToast } from "@/components/ui/Toast";
@@ -15,12 +13,16 @@ import { exportHistoryCsv } from "@/features/history/utils/exportHistory";
 import HistoryStats from "@/features/history/components/HistoryStats";
 import HistoryFilterBar from "@/features/history/components/HistoryFilterBar";
 import HistoryTable from "@/features/history/components/HistoryTable";
+import ExportMenu from "@/features/history/components/ExportMenu";
+import ReportPdfExporter from "@/features/report/components/ReportPdfExporter";
+import { ALL } from "@/features/history/hooks/useHistoryFilters";
+import { monthKeyOf, monthLabel } from "@/utils/date";
 import LogActivityModal from "@/features/home/components/LogActivityModal";
 import type { Activity } from "@/features/activities/types";
 import { useI18n } from "@/i18n/I18nProvider";
 
 export default function HistoryPage() {
-  const { t, tDyn } = useI18n();
+  const { t, tDyn, locale } = useI18n();
   const toast = useToast();
   const { activities, loading } = useActivities();
   const handleDelete = useDeleteActivity();
@@ -31,6 +33,19 @@ export default function HistoryPage() {
   const handleExport = () => {
     exportHistoryCsv(filtered, t, tDyn);
     toast.success(t("history.exported", { n: filtered.length }));
+  };
+
+  const reportMonth = filters.month !== ALL ? filters.month : monthKeyOf();
+  const [exportingMonth, setExportingMonth] = useState<string | null>(null);
+  const startReport = () => {
+    if (exportingMonth) return;
+    setExportingMonth(reportMonth);
+    toast.info(t("history.reportGenerating"));
+  };
+  const finishReport = (error: string | null) => {
+    setExportingMonth(null);
+    if (error === null) toast.success(t("history.reportDownloaded"));
+    else toast.error(error || t("history.reportFailed"));
   };
 
   return (
@@ -48,17 +63,13 @@ export default function HistoryPage() {
           onChange={set}
           monthOptions={monthOptions}
           actions={
-            <Button
-              variant="outline"
-              onClick={handleExport}
-              disabled={filtered.length === 0}
-              title={t("history.exportHint")}
-              aria-label={t("history.exportCsv")}
-              className="h-11 w-11 md:w-auto !p-0 md:!px-3.5 gap-2 !text-sm"
-            >
-              <FaFileArrowDown size={15} className="text-brand-600" />
-              <span className="hidden md:inline">{t("history.exportCsv")}</span>
-            </Button>
+            <ExportMenu
+              csvDisabled={filtered.length === 0}
+              reportMonthLabel={monthLabel(reportMonth, locale)}
+              onCsv={handleExport}
+              onReport={startReport}
+              reportBusy={exportingMonth !== null}
+            />
           }
         />
         <HistoryTable
@@ -74,6 +85,8 @@ export default function HistoryPage() {
         />
         <Pagination {...pager} />
       </div>
+
+      {exportingMonth && <ReportPdfExporter monthKey={exportingMonth} onDone={finishReport} />}
 
       <LogActivityModal isOpen={!!editing} activity={editing} onClose={() => setEditing(null)} />
     </div>

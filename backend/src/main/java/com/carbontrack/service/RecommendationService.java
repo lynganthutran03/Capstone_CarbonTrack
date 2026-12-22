@@ -1,13 +1,12 @@
 package com.carbontrack.service;
 
+import com.carbontrack.error.ApiError;
 import com.carbontrack.dto.RecommendationDtos.*;
 import com.carbontrack.model.Activity;
 import com.carbontrack.model.Challenge;
 import com.carbontrack.repository.ActivityRepository;
 import com.carbontrack.repository.ChallengeRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -115,10 +114,9 @@ public class RecommendationService {
 
     public ApplyResponse apply(String userId, String ruleId) {
         Rule r = RULES.stream().filter(x -> x.id().equals(ruleId)).findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Recommendation not found"));
+                .orElseThrow(() -> ApiError.RECOMMENDATION_NOT_FOUND.ex());
         if (r.challengeMatch() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "This recommendation cannot be tracked as a challenge");
+            throw ApiError.RECOMMENDATION_NOT_TRACKABLE.ex();
         }
 
         Challenge ch = challengeRepo

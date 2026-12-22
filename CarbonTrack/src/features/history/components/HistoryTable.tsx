@@ -29,16 +29,16 @@ export default function HistoryTable({
       <ActivityCardList rows={rows} loading={loading} emptyText={emptyText} onEdit={onEdit} onDelete={onDelete} />
     </div>
     <div className="hidden md:block">
-    <Table>
+    <Table fixed minWidth={760}>
       <thead>
         <tr>
-          <Th>{t("table.date")}</Th>
-          <Th>{t("table.activity")}</Th>
-          <Th>{t("table.category")}</Th>
+          <Th className="w-[13%]">{t("table.date")}</Th>
+          <Th className="w-[22%]">{t("table.activity")}</Th>
+          <Th className="w-[16%]">{t("table.category")}</Th>
           <Th>{t("history.detail")}</Th>
-          <Th>{t("table.co2")}</Th>
-          <Th>{t("table.status")}</Th>
-          <Th className="!text-right">{t("history.actions")}</Th>
+          <Th className="w-[12%]">{t("table.co2")}</Th>
+          <Th className="w-[12%]">{t("table.status")}</Th>
+          <Th className="w-[96px] !text-right">{t("history.actions")}</Th>
         </tr>
       </thead>
       <tbody>
@@ -50,14 +50,14 @@ export default function HistoryTable({
           rows.map((a) => (
             <Tr key={a.id}>
               <Td className="text-muted">{a.date}</Td>
-              <Td className="text-ink font-medium">
+              <Td className="text-ink font-medium break-words">
                 <ActivityName activity={a} />
               </Td>
               <Td>
                 <CategoryBadge category={a.category} />
               </Td>
-              <Td className="text-muted">{a.detail}</Td>
-              <Td className="text-ink font-semibold">{a.co2} kg</Td>
+              <Td className="text-muted break-words">{a.detail}</Td>
+              <Td className="text-ink font-semibold whitespace-nowrap">{a.co2} kg</Td>
               <Td>
                 <StatusBadge status={a.status} />
               </Td>
