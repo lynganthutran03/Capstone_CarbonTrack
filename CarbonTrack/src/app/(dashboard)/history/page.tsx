@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { FaFileArrowDown } from "react-icons/fa6";
 import Button from "@/components/ui/Button";
 import PageHeader from "@/components/ui/PageHeader";
@@ -8,17 +9,22 @@ import { useToast } from "@/components/ui/Toast";
 import { PAGE_SIZE } from "@/constants/app";
 import { usePagination } from "@/hooks/usePagination";
 import { useActivities } from "@/features/activities/hooks/useActivities";
+import { useDeleteActivity } from "@/features/activities/hooks/useDeleteActivity";
 import { useHistoryFilters } from "@/features/history/hooks/useHistoryFilters";
 import { exportHistoryCsv } from "@/features/history/utils/exportHistory";
 import HistoryStats from "@/features/history/components/HistoryStats";
 import HistoryFilterBar from "@/features/history/components/HistoryFilterBar";
 import HistoryTable from "@/features/history/components/HistoryTable";
+import LogActivityModal from "@/features/home/components/LogActivityModal";
+import type { Activity } from "@/features/activities/types";
 import { useI18n } from "@/i18n/I18nProvider";
 
 export default function HistoryPage() {
   const { t, tDyn } = useI18n();
   const toast = useToast();
   const { activities, loading } = useActivities();
+  const handleDelete = useDeleteActivity();
+  const [editing, setEditing] = useState<Activity | null>(null);
   const { filters, set, filtered, monthOptions, stats } = useHistoryFilters(activities);
   const pager = usePagination(filtered, PAGE_SIZE.history, filters);
 
@@ -58,6 +64,8 @@ export default function HistoryPage() {
         <HistoryTable
           rows={pager.pageItems}
           loading={loading}
+          onEdit={setEditing}
+          onDelete={handleDelete}
           emptyText={
             activities.length === 0
               ? t("history.emptyAll")
@@ -66,6 +74,8 @@ export default function HistoryPage() {
         />
         <Pagination {...pager} />
       </div>
+
+      <LogActivityModal isOpen={!!editing} activity={editing} onClose={() => setEditing(null)} />
     </div>
   );
 }

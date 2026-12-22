@@ -71,6 +71,14 @@ const home = {
     success: "Activity logged!",
     invalidAmount: "Please enter a valid amount",
     failed: "Save failed",
+    editTitle: "Edit Activity",
+    editSubtitle: "Fix the amount, type or date. CO₂ is recalculated.",
+    update: "Recalculate & Update",
+    updated: "Activity updated!",
+    categoryLocked: "Category can't be changed. Delete and log a new activity instead.",
+    date: "Date",
+    dateHint: "You can log activities from the last {days} days.",
+    invalidDate: "Pick a date within the last {days} days (not in the future)",
   },
 };
 

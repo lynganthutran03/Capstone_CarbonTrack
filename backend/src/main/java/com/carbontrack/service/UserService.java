@@ -25,7 +25,7 @@ public class UserService {
 
     private User findOrThrow(String userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
     }
 
     public UserProfile getProfile(String userId) {

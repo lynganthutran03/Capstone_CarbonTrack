@@ -29,6 +29,13 @@ const history = {
     chipCategory: "Category:",
     chipStatus: "Status:",
     chipMonth: "Month:",
+    actions: "Actions",
+    deleteActivity: "Delete activity",
+    editActivity: "Edit activity",
+    deleteTitle: "Delete this activity?",
+    deleteMessage: "{name} · {detail} on {date} will be removed from your history and charts.",
+    deleted: "Activity deleted",
+    deleteFailed: "Couldn't delete the activity",
     csvHeaders: {
       date: "Date",
       category: "Category",

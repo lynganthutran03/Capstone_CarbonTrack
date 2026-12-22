@@ -31,6 +31,13 @@ public class ActivityController {
         return service.log(userId, request);
     }
 
+    @PutMapping("/{id}")
+    public Activity update(@AuthenticationPrincipal String userId,
+                           @PathVariable String id,
+                           @Valid @RequestBody ActivityRequest request) {
+        return service.update(userId, id, request);
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@AuthenticationPrincipal String userId,
                                        @PathVariable String id) {

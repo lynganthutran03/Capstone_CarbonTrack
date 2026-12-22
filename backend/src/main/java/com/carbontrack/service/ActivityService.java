@@ -9,6 +9,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
@@ -26,9 +28,12 @@ public class ActivityService {
     }
 
     public List<Activity> getByUserId(String userId) {
-        return repository.findByUserId(userId).stream()
-                .sorted(Comparator.comparing(
-                        (Activity a) -> LocalDate.parse(a.getDate(), DATE_FMT)).reversed())
+        List<Activity> list = new ArrayList<>(repository.findByUserId(userId));
+        Collections.reverse(list);
+        return list.stream()
+                .sorted(Comparator.comparing((Activity a) -> LocalDate.parse(a.getDate(), DATE_FMT))
+                        .thenComparing(Activity::getCreatedAt, Comparator.nullsFirst(Comparator.naturalOrder()))
+                        .reversed())
                 .toList();
     }
 
@@ -37,12 +42,23 @@ public class ActivityService {
         return repository.save(activity);
     }
 
+    public Activity update(String userId, String id, ActivityRequest req) {
+        Activity activity = findOwned(userId, id);
+        emissionService.applyUpdate(activity, req);
+        return repository.save(activity);
+    }
+
     public void delete(String userId, String id) {
+        findOwned(userId, id);
+        repository.deleteById(id);
+    }
+
+    private Activity findOwned(String userId, String id) {
         Activity activity = repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Activity not found"));
         if (!userId.equals(activity.getUserId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not your activity");
         }
-        repository.deleteById(id);
+        return activity;
     }
 }

@@ -1,5 +1,6 @@
 package com.carbontrack.service;
 
+import com.carbontrack.config.AppTime;
 import com.carbontrack.dto.ChallengeDtos.AdminChallengeView;
 import com.carbontrack.dto.ChallengeDtos.ChallengeView;
 import com.carbontrack.dto.ChallengeDtos.CreateChallengeRequest;
@@ -16,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
@@ -80,10 +82,13 @@ public class ChallengeService {
 
     private int computeProgress(List<Activity> acts, Challenge ch, String joinedDateIso) {
         LocalDate joined = LocalDate.parse(joinedDateIso);
+        Instant joinedAt = joined.atStartOfDay(AppTime.ZONE).toInstant();
         boolean byCategory = "CATEGORY".equals(ch.getMatchType());
         return (int) acts.stream().filter(a -> {
-            LocalDate d = LocalDate.parse(a.getDate(), ACT_FMT);
-            if (d.isBefore(joined)) return false;
+            boolean afterJoin = a.getCreatedAt() != null
+                    ? !a.getCreatedAt().isBefore(joinedAt)
+                    : !LocalDate.parse(a.getDate(), ACT_FMT).isBefore(joined);
+            if (!afterJoin) return false;
             return byCategory
                     ? ch.getMatchValue().equals(a.getCategory())
                     : ch.getMatchValue().equals(a.getActivity());
@@ -97,7 +102,7 @@ public class ChallengeService {
             return;
         }
         userChallengeRepo.save(new UserChallenge(
-                null, userId, challengeId, LocalDate.now().toString(), "IN_PROGRESS"));
+                null, userId, challengeId, AppTime.today().toString(), "IN_PROGRESS"));
     }
 
     public List<AdminChallengeView> listAll() {

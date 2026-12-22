@@ -87,6 +87,8 @@ providers/AppProviders    # ToastProvider + ConfirmProvider (bọc ở app/layou
 - **Auth:** register/login JWT + BCrypt, role USER/ADMIN, logout, Remember me. Login trả thêm `avatarUrl`.
 - **Google login:** nút ở Login/Register (`features/auth/components/SocialLogin.tsx`, `@react-oauth/google`) lấy access token → `POST /api/auth/google` → backend `GoogleAuthService` kiểm tra `aud` = Client ID qua tokeninfo + lấy email/tên/ảnh qua userinfo. Email đã có → liên kết (`User.googleId`); chưa có → tạo USER mới không mật khẩu. Cấu hình: FE `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (`CarbonTrack/.env.local`), BE `google.client-id` (`.env.properties`) / env `GOOGLE_CLIENT_ID`. Google Cloud: thêm origin vào Authorized JavaScript origins; app đang ở chế độ Testing → chỉ email trong Test users đăng nhập được.
 - **Log Activity + Dashboard:** EmissionService tính CO₂, 4 stat tiles, biểu đồ Trend + Sources, lọc tháng, Recent Activities.
+- **Ghi bù / sửa / xóa activity:** modal Log Activity có ô chọn ngày (không chọn tương lai, lùi tối đa 30 ngày, kiểm tra lại ở backend theo giờ VN, `config/AppTime`). History có nút Sửa (mở lại modal, đổi được lượng / loại trong cùng danh mục / ngày, CO₂ tính lại; `PUT /api/activities/{id}`) và Xóa (có xác nhận). Activity lưu `createdAt` / `updatedAt`. Category do backend suy ra từ sub-category.
+- **Tiến độ challenge** đếm activity có `createdAt` ≥ ngày tham gia (thời điểm log thật, nên ghi bù không gian lận được); activity cũ chưa có `createdAt` thì đếm theo `date`.
 - **History:** 4 stat tiles theo bộ lọc, bảng + filter (category/status/tháng), phân trang, **Export CSV** (đúng các dòng đang lọc).
 - **Challenges:** auto-đếm tiến độ từ activity, hoàn thành → cộng `points`. Admin tạo/xóa trong cùng tab.
 - **Recommendations:** rule-based (12 luật "đang làm X → đổi sang Y"), lượng tiết kiệm tính từ hệ số trong EmissionService × dữ liệu thật của user. Lọc This month / All time, sort. Nút **Start Challenge** biến gợi ý thành challenge (dùng lại challenge có sẵn cùng matchValue, không có thì tạo) rồi join.
@@ -133,7 +135,8 @@ providers/AppProviders    # ToastProvider + ConfirmProvider (bọc ở app/layou
 | `MAIL_FROM` | `carbontrack.noreply@gmail.com` — phải là sender đã Verified trong Brevo |
 | `FRONTEND_URL` | `http://localhost:3000` — domain frontend, để tạo link đặt lại mật khẩu trong mail |
 
-- Frontend: set `NEXT_PUBLIC_API_URL` trỏ tới backend. Thêm `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
+- Frontend: set `NEXT_PUBLIC_API_URL` trỏ tới backend.
+ Thêm `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
 
 ## Ảnh (Cloudinary)
 | Loại | Folder | Biến đổi (nằm trong chữ ký) |

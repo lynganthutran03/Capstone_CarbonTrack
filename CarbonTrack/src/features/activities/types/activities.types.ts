@@ -9,10 +9,13 @@ export interface Activity {
   co2: number;
   category: Category;
   status: "High" | "Low";
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 export interface NewActivity {
   category: Category;
   subCategory: string;
   amount: number;
+  date?: string;
 }

@@ -61,3 +61,18 @@ export function formatDate(iso: string | null | undefined, locale = "en-US"): st
   if (!iso) return "—";
   return new Date(iso).toLocaleDateString(locale === "en-US" ? "en-GB" : locale, { day: "numeric", month: "short", year: "numeric" });
 }
+
+export function localIsoDate(d: Date = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export function ddmmyyyyToIso(ddMMyyyy: string): string {
+  const [d, m, y] = ddMMyyyy.split("/");
+  return `${y}-${m}-${d}`;
+}
+
+export function addDays(d: Date, days: number): Date {
+  const copy = new Date(d);
+  copy.setDate(copy.getDate() + days);
+  return copy;
+}

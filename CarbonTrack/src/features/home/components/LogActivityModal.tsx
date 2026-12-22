@@ -1,30 +1,38 @@
 "use client";
 
+import { useEffect } from "react";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
 import Alert from "@/components/ui/Alert";
 import { useToast } from "@/components/ui/Toast";
 import { CATEGORIES, CATEGORY_CONFIG, CATEGORY_TAB_STYLE } from "@/constants/categories";
-import { useLogActivityForm } from "../hooks/useLogActivityForm";
+import { MAX_BACKDATE_DAYS, useLogActivityForm } from "../hooks/useLogActivityForm";
 import CategoryIcon from "@/features/activities/components/CategoryIcon";
 import { useI18n } from "@/i18n/I18nProvider";
+import type { Activity } from "@/features/activities/types";
 
 interface LogActivityModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSaved?: () => void;
+  activity?: Activity | null;
 }
 
-export default function LogActivityModal({ isOpen, onClose, onSaved }: LogActivityModalProps) {
+export default function LogActivityModal({ isOpen, onClose, onSaved, activity }: LogActivityModalProps) {
   const { t, tDyn } = useI18n();
   const toast = useToast();
   const f = useLogActivityForm(onSaved);
   const config = CATEGORY_CONFIG[f.category];
+  const { reset } = f;
+
+  useEffect(() => {
+    if (isOpen) reset(activity);
+  }, [isOpen, activity, reset]);
 
   const handleSave = async () => {
     if (await f.save()) {
-      toast.success(t("logActivity.success"));
+      toast.success(t(f.editing ? "logActivity.updated" : "logActivity.success"));
       onClose();
     }
   };
@@ -34,8 +42,8 @@ export default function LogActivityModal({ isOpen, onClose, onSaved }: LogActivi
       open={isOpen}
       onClose={onClose}
       variant="header"
-      title={t("logActivity.title")}
-      subtitle={t("logActivity.subtitle")}
+      title={t(f.editing ? "logActivity.editTitle" : "logActivity.title")}
+      subtitle={t(f.editing ? "logActivity.editSubtitle" : "logActivity.subtitle")}
       maxWidth="max-w-[520px]"
       locked={f.saving}
     >
@@ -49,9 +57,11 @@ export default function LogActivityModal({ isOpen, onClose, onSaved }: LogActivi
               key={c}
               type="button"
               onClick={() => f.setCategory(c)}
+              disabled={f.editing && !active}
+              title={f.editing && !active ? t("logActivity.categoryLocked") : undefined}
               className={`flex flex-col items-center gap-1.5 py-3 rounded-xl border-2 transition-all ${
                 active ? style.active : "border-line-strong text-muted hover:bg-subtle"
-              }`}
+              } disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent`}
             >
               <span className={style.icon}>
                 <CategoryIcon value={c} size={20} />
@@ -87,10 +97,23 @@ export default function LogActivityModal({ isOpen, onClose, onSaved }: LogActivi
         </span>
       </div>
 
+      <label className="block mb-2 text-sm font-semibold text-ink">{t("logActivity.date")}</label>
+      <div className="mb-5">
+        <input
+          type="date"
+          value={f.date}
+          onChange={(e) => f.setDate(e.target.value)}
+          min={f.minDate}
+          max={f.today}
+          className="w-full border border-line-strong rounded-xl py-3 px-4 text-ink outline-none transition-all focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 [color-scheme:light] dark:[color-scheme:dark]"
+        />
+        <p className="m-0 mt-1.5 text-muted text-xs">{t("logActivity.dateHint", { days: MAX_BACKDATE_DAYS })}</p>
+      </div>
+
       <Alert className="mb-3">{f.error}</Alert>
 
       <Button variant="gradient" size="full" onClick={handleSave} disabled={f.saving}>
-        {f.saving ? t("common.saving") : t("logActivity.submit")}
+        {f.saving ? t("common.saving") : t(f.editing ? "logActivity.update" : "logActivity.submit")}
       </Button>
     </Modal>
   );

@@ -1,5 +1,5 @@
 import { API_URL } from "@/constants/app";
-import { getToken } from "./session";
+import { clearSession, getToken } from "./session";
 import { tStatic } from "@/i18n/I18nProvider";
 
 export class ApiError extends Error {
@@ -37,6 +37,10 @@ export async function request<T = void>(path: string, opts: RequestOptions = {})
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
 
+  if (res.status === 401 && token) {
+    clearSession();
+    if (!window.location.pathname.startsWith("/login")) window.location.replace("/login");
+  }
   if (!res.ok) {
     throw new ApiError(res.status, errors?.[res.status] ?? (await readError(res)));
   }

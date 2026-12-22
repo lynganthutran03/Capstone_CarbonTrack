@@ -1,5 +1,7 @@
 package com.carbontrack.model;
 
+import java.time.Instant;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -22,4 +24,6 @@ public class Activity implements HasId {
     private double co2;
     private String category;
     private String status;
+    private Instant createdAt;
+    private Instant updatedAt;
 }

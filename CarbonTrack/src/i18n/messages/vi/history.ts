@@ -31,6 +31,13 @@ const history: Pick<Messages, "history"> = {
     chipCategory: "Danh mục:",
     chipStatus: "Mức:",
     chipMonth: "Tháng:",
+    actions: "Thao tác",
+    deleteActivity: "Xóa hoạt động",
+    editActivity: "Sửa hoạt động",
+    deleteTitle: "Xóa hoạt động này?",
+    deleteMessage: "{name} · {detail} ngày {date} sẽ bị xóa khỏi lịch sử và biểu đồ.",
+    deleted: "Đã xóa hoạt động",
+    deleteFailed: "Không xóa được hoạt động",
     csvHeaders: {
       date: "Ngày",
       category: "Danh mục",

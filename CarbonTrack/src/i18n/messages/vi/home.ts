@@ -73,6 +73,14 @@ const home: Pick<Messages, "home" | "logActivity"> = {
     success: "Đã ghi hoạt động!",
     invalidAmount: "Vui lòng nhập số lượng hợp lệ",
     failed: "Lưu thất bại",
+    editTitle: "Sửa hoạt động",
+    editSubtitle: "Sửa số lượng, loại hoặc ngày. CO₂ sẽ được tính lại.",
+    update: "Tính lại & Cập nhật",
+    updated: "Đã cập nhật hoạt động!",
+    categoryLocked: "Không đổi được danh mục. Hãy xóa và ghi hoạt động mới.",
+    date: "Ngày",
+    dateHint: "Bạn có thể ghi bù hoạt động trong {days} ngày gần nhất.",
+    invalidDate: "Chọn ngày trong {days} ngày gần nhất (không chọn ngày tương lai)",
   },
 };
 
