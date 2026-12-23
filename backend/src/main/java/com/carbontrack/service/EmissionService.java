@@ -52,10 +52,15 @@ public class EmissionService {
     }
 
     public static boolean countsForChallenge(Activity a) {
+        return countsForChallenge(a, null);
+    }
+
+    public static boolean countsForChallenge(Activity a, Double minOverride) {
         Factor f = FACTORS.get(a.getActivity());
         if (f == null) return false;
         Double amount = a.getAmount() != null ? a.getAmount() : amountFromDetail(a.getDetail());
-        return amount != null && amount >= f.challengeMin();
+        double min = minOverride != null ? minOverride : f.challengeMin();
+        return amount != null && amount >= min;
     }
 
     private static Double amountFromDetail(String detail) {

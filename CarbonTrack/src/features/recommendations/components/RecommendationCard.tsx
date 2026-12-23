@@ -9,6 +9,7 @@ import { categoryColor } from "@/constants/categories";
 import type { ChallengeView } from "@/features/challenges/types";
 import type { Recommendation } from "../types";
 import ActivityIconBox from "@/features/activities/components/ActivityIconBox";
+import { recDescription, recTitle } from "../utils";
 
 const DIFFICULTY_TONE = { EASY: "success", MEDIUM: "warning", HARD: "danger" } as const;
 
@@ -41,12 +42,12 @@ export default function RecommendationCard({
 
       <div className="flex-1 min-w-[220px]">
         <div className="flex items-center gap-2 flex-wrap mb-1">
-          <h4 className="m-0 font-bold text-ink text-[1rem]">{rec.title}</h4>
+          <h4 className="m-0 font-bold text-ink text-[1rem]">{recTitle(rec, tDyn)}</h4>
           <Badge tone={DIFFICULTY_TONE[rec.difficulty]} variant="outline" size="sm">
             {t(`recommendations.difficulty.${rec.difficulty}`)}
           </Badge>
         </div>
-        <p className="m-0 text-muted text-[0.85rem]">{rec.description}</p>
+        <p className="m-0 text-muted text-[0.85rem]">{recDescription(rec, tDyn)}</p>
         <p className="m-0 mt-1 text-[0.8rem] flex items-center gap-1.5 text-muted">
           <span className="w-2 h-2 rounded-full" style={{ backgroundColor: categoryColor(rec.category) }} />
           {t("recommendations.basedOn", { source: tDyn(`sub.${rec.source}`, tDyn(`category.${rec.source}`, rec.source)) })}

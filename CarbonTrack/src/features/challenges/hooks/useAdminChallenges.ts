@@ -17,6 +17,7 @@ const EMPTY_FORM = {
   matchType: "SUBCATEGORY" as MatchType,
   matchValue: "Bus",
   target: 3,
+  minAmount: "",
 };
 export type ChallengeForm = typeof EMPTY_FORM;
 
@@ -40,10 +41,15 @@ export function useAdminChallenges() {
       setFormError(t("adminChallenges.fillRequired"));
       return false;
     }
+    const minAmount = form.matchType === "SUBCATEGORY" && form.minAmount.trim() !== "" ? Number(form.minAmount) : null;
+    if (minAmount !== null && !(minAmount > 0)) {
+      setFormError(t("adminChallenges.minAmountInvalid"));
+      return false;
+    }
     setCreating(true);
     setFormError("");
     try {
-      const created = await createChallenge(form);
+      const created = await createChallenge({ ...form, minAmount });
       setData((prev) => [...(prev ?? []), created]);
       setForm(EMPTY_FORM);
       toast.success(t("adminChallenges.created", { title: created.title }));

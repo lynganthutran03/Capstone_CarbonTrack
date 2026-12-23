@@ -27,6 +27,9 @@ export interface AdminChallenge {
   active: boolean;
   participants: number;
   completed: number;
+  minAmount: number | null;
+  minUnit: string | null;
+  customMin: boolean;
 }
 
 export interface NewChallenge {
@@ -36,6 +39,7 @@ export interface NewChallenge {
   matchType: MatchType;
   matchValue: string;
   target: number;
+  minAmount: number | null;
 }
 
 export interface Participant {

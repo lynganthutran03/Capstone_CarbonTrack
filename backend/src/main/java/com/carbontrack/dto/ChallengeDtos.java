@@ -1,5 +1,6 @@
 package com.carbontrack.dto;
 
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 
@@ -30,7 +31,10 @@ public class ChallengeDtos {
             int target,
             boolean active,
             int participants,
-            int completed
+            int completed,
+            Double minAmount,
+            String minUnit,
+            boolean customMin
     ) {}
 
     public record Participant(
@@ -49,6 +53,7 @@ public class ChallengeDtos {
             @Min(1) int points,
             @NotBlank String matchType,
             @NotBlank String matchValue,
-            @Min(1) int target
+            @Min(1) int target,
+            @DecimalMin(value = "0", inclusive = false) Double minAmount
     ) {}
 }

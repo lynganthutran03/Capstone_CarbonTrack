@@ -116,8 +116,12 @@ public class ChallengeService {
         return new ChallengeView(ch.getId(), ch.getTitle(), ch.getDescription(),
                 ch.getPoints(), ch.getTarget(), joined, progress, status,
                 ch.getMatchType(), ch.getMatchValue(),
-                bySub ? EmissionService.challengeMin(ch.getMatchValue()) : null,
+                bySub ? effectiveMin(ch) : null,
                 bySub ? EmissionService.unitOf(ch.getMatchValue()) : null);
+    }
+
+    private static Double effectiveMin(Challenge ch) {
+        return ch.getMinAmount() != null ? ch.getMinAmount() : EmissionService.challengeMin(ch.getMatchValue());
     }
 
     private int computeProgress(List<Activity> acts, Challenge ch, String joinedDateIso) {
@@ -128,7 +132,7 @@ public class ChallengeService {
             boolean afterJoin = a.getCreatedAt() != null
                     ? !a.getCreatedAt().isBefore(joinedAt)
                     : !LocalDate.parse(a.getDate(), ACT_FMT).isBefore(joined);
-            if (!afterJoin || !EmissionService.countsForChallenge(a)) return false;
+            if (!afterJoin || !EmissionService.countsForChallenge(a, ch.getMinAmount())) return false;
             return byCategory
                     ? ch.getMatchValue().equals(a.getCategory())
                     : ch.getMatchValue().equals(a.getActivity());
@@ -202,8 +206,12 @@ public class ChallengeService {
     }
 
     private static AdminChallengeView toAdminView(Challenge ch, int participants, int completed) {
+        boolean bySub = "SUBCATEGORY".equals(ch.getMatchType());
         return new AdminChallengeView(ch.getId(), ch.getTitle(), ch.getDescription(), ch.getPoints(),
-                ch.getMatchType(), ch.getMatchValue(), ch.getTarget(), ch.isActive(), participants, completed);
+                ch.getMatchType(), ch.getMatchValue(), ch.getTarget(), ch.isActive(), participants, completed,
+                bySub ? effectiveMin(ch) : null,
+                bySub ? EmissionService.unitOf(ch.getMatchValue()) : null,
+                ch.getMinAmount() != null);
     }
 
     public AdminChallengeView create(CreateChallengeRequest r) {
@@ -216,8 +224,9 @@ public class ChallengeService {
         if (!validValue) {
             throw ApiError.UNKNOWN_MATCH_VALUE.ex("value", r.matchValue());
         }
+        Double minAmount = "SUBCATEGORY".equals(r.matchType()) ? r.minAmount() : null;
         Challenge ch = new Challenge(null, r.title(), r.description(),
-                r.points(), r.matchType(), r.matchValue(), r.target(), true);
+                r.points(), r.matchType(), r.matchValue(), r.target(), true, minAmount);
         return toAdminView(challengeRepo.save(ch), 0, 0);
     }
 

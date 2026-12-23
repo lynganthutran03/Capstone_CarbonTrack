@@ -162,9 +162,35 @@ class ChallengeServiceTest {
     @Test
     void rejectsUnknownMatchValue() {
         assertThrows(ResponseStatusException.class, () -> service.create(
-                new CreateChallengeRequest("T", "D", 10, "SUBCATEGORY", "Rocket", 3)));
+                new CreateChallengeRequest("T", "D", 10, "SUBCATEGORY", "Rocket", 3, null)));
         assertThrows(ResponseStatusException.class, () -> service.create(
-                new CreateChallengeRequest("T", "D", 10, "CATEGORY", "Bus", 3)));
+                new CreateChallengeRequest("T", "D", 10, "CATEGORY", "Bus", 3, null)));
         verify(challengeRepo, never()).save(any());
+    }
+
+    @Test
+    void customMinimumOverridesDefault() {
+        Challenge longBus = new Challenge("c1", "Long bus", "Ride far", 50, "SUBCATEGORY", "Bus", 3, true, 10.0);
+        when(challengeRepo.findByActiveTrue()).thenReturn(List.of(longBus));
+        when(userChallengeRepo.findByUserIdAndChallengeId("u1", "c1")).thenReturn(Optional.of(joinedChallenge()));
+        when(activityRepo.findByUserId("u1")).thenReturn(List.of(bus(5, afterJoin()), bus(12, afterJoin())));
+
+        ChallengeView view = service.listForUser("u1").get(0);
+
+        assertEquals(1, view.progress());
+        assertEquals(10.0, view.minAmount());
+    }
+
+    @Test
+    void createStoresMinimumOnlyForSubcategory() {
+        when(challengeRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var sub = service.create(new CreateChallengeRequest("T", "D", 10, "SUBCATEGORY", "Bus", 3, 5.0));
+        assertEquals(5.0, sub.minAmount());
+        assertTrue(sub.customMin());
+
+        var cat = service.create(new CreateChallengeRequest("T", "D", 10, "CATEGORY", "Transport", 3, 5.0));
+        assertNull(cat.minAmount());
+        assertFalse(cat.customMin());
     }
 }

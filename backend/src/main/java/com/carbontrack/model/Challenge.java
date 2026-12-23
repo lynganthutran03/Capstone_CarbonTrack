@@ -24,4 +24,11 @@ public class Challenge implements HasId {
     private int target;
 
     private boolean active;
+
+    private Double minAmount;
+
+    public Challenge(String id, String title, String description, int points,
+                     String matchType, String matchValue, int target, boolean active) {
+        this(id, title, description, points, matchType, matchValue, target, active, null);
+    }
 }

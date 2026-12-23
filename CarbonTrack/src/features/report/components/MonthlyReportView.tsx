@@ -4,6 +4,7 @@ import type { Ref } from "react";
 import Image from "next/image";
 import { categoryColor } from "@/constants/categories";
 import type { Recommendation } from "@/features/recommendations/types";
+import { recDescription, recTitle } from "@/features/recommendations/utils";
 import { formatLongDate, monthLabel } from "@/utils/date";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { MonthlyReport } from "../utils/buildReport";
@@ -157,8 +158,8 @@ export default function MonthlyReportView({
                   {recommendations.slice(0, 3).map((r) => (
                     <li key={r.id} className="ct-report-box flex justify-between gap-4">
                       <div>
-                        <div className="text-ink font-semibold text-sm">{r.title}</div>
-                        <div className="text-muted text-xs mt-0.5">{r.description}</div>
+                        <div className="text-ink font-semibold text-sm">{recTitle(r, tDyn)}</div>
+                        <div className="text-muted text-xs mt-0.5">{recDescription(r, tDyn)}</div>
                       </div>
                       <div className="text-brand-600 font-bold text-sm whitespace-nowrap">
                         −{r.estimatedSavingKg.toFixed(1)} kg

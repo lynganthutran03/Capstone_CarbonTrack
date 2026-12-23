@@ -79,6 +79,22 @@ export const SUBCATEGORIES: string[] = CATEGORIES.flatMap((c) =>
   CATEGORY_CONFIG[c].subCategories.map((s) => s.value)
 );
 
+export const CHALLENGE_MIN_DEFAULTS: Record<string, { min: number; unit: string }> = {
+  Motorbike: { min: 2, unit: "km" },
+  Car: { min: 2, unit: "km" },
+  Bus: { min: 2, unit: "km" },
+  Plane: { min: 100, unit: "km" },
+  "Red Meat": { min: 0.1, unit: "kg" },
+  "White Meat": { min: 0.1, unit: "kg" },
+  Vegetarian: { min: 0.1, unit: "kg" },
+  Electricity: { min: 1, unit: "kWh" },
+  Gas: { min: 0.5, unit: "m3" },
+  Water: { min: 0.1, unit: "m3" },
+  Clothing: { min: 1, unit: "item" },
+  Electronics: { min: 1, unit: "item" },
+  Furniture: { min: 1, unit: "item" },
+};
+
 export function categoryOf(value: string): Category | undefined {
   if (value in CATEGORY_CONFIG) return value as Category;
   return CATEGORIES.find((c) => CATEGORY_CONFIG[c].subCategories.some((s) => s.value === value));

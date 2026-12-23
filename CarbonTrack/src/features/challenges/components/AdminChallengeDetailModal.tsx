@@ -12,7 +12,7 @@ import type { AdminChallenge, ChallengeStatus, Participant } from "../types";
 import { getChallengeParticipants } from "../services/challenge.service";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { TKey } from "@/i18n/types";
-import { matchLabel } from "../utils";
+import { matchLabel, unitLabel } from "../utils";
 
 type StatusFilter = "ALL" | ChallengeStatus;
 
@@ -66,10 +66,16 @@ export default function AdminChallengeDetailModal({
       {challenge && (
         <div className="mb-6 flex flex-col gap-3">
           <p className="m-0 text-muted text-[0.9rem]">{challenge.description}</p>
-          <div>
+          <div className="flex flex-wrap gap-2">
             <Badge tone={challenge.matchType === "CATEGORY" ? "info" : "brand"} size="sm">
               {challenge.matchType === "CATEGORY" ? t("adminChallenges.ruleCategory") : t("adminChallenges.ruleActivity")}: {matchLabel(challenge, tDyn)}
             </Badge>
+            {challenge.minAmount != null && challenge.minUnit && (
+              <Badge tone="neutral" size="sm">
+                {t("adminChallenges.minBadge", { min: challenge.minAmount, unit: unitLabel(challenge.minUnit, t) })}
+                {!challenge.customMin && ` (${t("adminChallenges.minDefault")})`}
+              </Badge>
+            )}
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <Stat label={t("adminChallenges.colTarget")} value={`${challenge.target}×`} />

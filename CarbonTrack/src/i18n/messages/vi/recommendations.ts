@@ -41,6 +41,56 @@ const recommendations: Pick<Messages, "recommendations"> = {
     start: "Bắt đầu thử thách",
     started: "Đã bắt đầu thử thách: {title}",
     startFailed: "Không bắt đầu được thử thách",
+    rules: {
+      "car-to-bus": {
+        title: "Đi xe buýt thay vì lái ô tô",
+        description: "Xe buýt thải 0.08 kg/km, còn ô tô tới 0.20 kg/km. Hãy chuyển một nửa số chuyến đi ô tô sang xe buýt.",
+      },
+      "motorbike-to-bus": {
+        title: "Đi xe buýt cho một số chuyến hằng ngày",
+        description: "Xe buýt thải 0.08 kg/km, xe máy 0.10 kg/km. Thử đi xe buýt cho một nửa số chuyến.",
+      },
+      "fewer-flights": {
+        title: "Bớt một chuyến bay chặng ngắn",
+        description: "Máy bay là cách di chuyển thải nhiều carbon nhất. Hãy thay chuyến bay ngắn bằng xe khách hoặc tàu hoả.",
+      },
+      "red-to-veg": {
+        title: "Thay thịt đỏ bằng bữa ăn chay",
+        description: "Thịt đỏ thải 27 kg CO₂ mỗi kg, đồ chay chỉ 2 kg. Hãy thay một nửa lượng thịt đỏ.",
+      },
+      "red-to-white": {
+        title: "Chọn gà hoặc cá thay cho thịt bò",
+        description: "Thịt trắng thải 6 kg CO₂ mỗi kg, thịt đỏ tới 27 kg.",
+      },
+      "white-to-veg": {
+        title: "Thêm vài ngày ăn chay",
+        description: "Đồ chay thải 2 kg CO₂ mỗi kg, thịt trắng 6 kg.",
+      },
+      "save-electricity": {
+        title: "Giảm điện chờ và chuyển sang đèn LED",
+        description: "Rút phích thiết bị không dùng, dùng bóng LED và để máy lạnh 26°C để tiết kiệm khoảng 15% điện.",
+      },
+      "save-gas": {
+        title: "Nấu ăn và sưởi tiết kiệm hơn",
+        description: "Đậy nắp nồi khi nấu và giảm sưởi 1°C để tiết kiệm khoảng 10% gas.",
+      },
+      "save-water": {
+        title: "Tắm nhanh hơn",
+        description: "Bớt vài phút tắm giúp tiết kiệm khoảng 20% nước và cả năng lượng để bơm nước.",
+      },
+      "secondhand-clothes": {
+        title: "Mua quần áo cũ",
+        description: "Quần áo cũ hoặc sửa lại giúp tránh phần lớn lượng phát thải khi sản xuất.",
+      },
+      "repair-electronics": {
+        title: "Sửa hoặc mua đồ điện tử tân trang",
+        description: "Sản xuất một thiết bị mới thải khoảng 60 kg CO₂. Dùng lâu hơn là cách hiệu quả nhất.",
+      },
+      "secondhand-furniture": {
+        title: "Chọn đồ nội thất cũ",
+        description: "Đồ nội thất đã qua sử dụng giúp tránh khoảng 40 kg CO₂ mỗi món.",
+      },
+    },
   },
 };
 
